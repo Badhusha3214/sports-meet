@@ -9,6 +9,8 @@ import { cx } from "@/lib/util";
 
 const NAV: { href: string; label: string; icon: string; admin?: boolean }[] = [
   { href: "/", label: "Dashboard", icon: "🏠" },
+  { href: "/schedule", label: "Schedule", icon: "🕒" },
+  { href: "/heats", label: "Heats & Scoring", icon: "⏱" },
   { href: "/results", label: "Prize Entry", icon: "🏅" },
   { href: "/certificates", label: "Certificates", icon: "📜" },
   { href: "/athletes", label: "Athletes", icon: "🏃" },

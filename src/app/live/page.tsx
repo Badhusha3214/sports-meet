@@ -11,6 +11,7 @@ import {
   type CategoryPoints,
   type StandingsView,
 } from "@/components/standings";
+import { nextItem, ScheduleList, type ScheduleItem } from "@/components/schedule";
 import { supabase } from "@/lib/supabase/client";
 import type { EventKind, PointsRow } from "@/lib/types";
 import { fmtDate, POSITION_LABEL } from "@/lib/util";
@@ -66,18 +67,23 @@ export default function LivePage() {
   const [results, setResults] = useState<PublicResult[]>([]);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [view, setView] = useState<StandingsView>("overall");
+  const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
+  const [tab, setTab] = useState<"schedule" | "results">("schedule");
+  const [hideDone, setHideDone] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       const sb = supabase();
-      const [i, p, cp, c, sc, r] = await Promise.all([
+      const [i, p, cp, c, sc, r, sch] = await Promise.all([
         sb.rpc("public_meet_info"),
         sb.rpc("school_points"),
         sb.rpc("school_category_points"),
         sb.rpc("public_categories"),
         sb.rpc("public_individual_scores"),
         sb.rpc("public_results"),
+        sb.from("schedule").select("*").order("sort_order").order("id"),
       ]);
+      setSchedule((sch.data as ScheduleItem[]) ?? []);
       setInfo(((i.data as MeetInfo[] | null) ?? [])[0] ?? null);
       setSchools(((p.data as PointsRow[] | null) ?? []).map((x) => ({ id: x.school_id, name: x.school })));
       setCatPoints((cp.data as CategoryPoints[]) ?? []);
@@ -165,7 +171,56 @@ export default function LivePage() {
         </p>
       </header>
       <main className="mx-auto max-w-6xl p-4">
-        {info && !info.public_results ? (
+        {!!schedule.length && (
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-sm">
+            {(
+              [
+                ["schedule", "🕒 Schedule"],
+                ["results", "🏆 Points & Results"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                className={`rounded-lg py-2.5 text-sm font-bold ${tab === key ? "bg-[#123b68] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {schedule.length > 0 && tab === "schedule" ? (
+          (() => {
+            const events = schedule.filter((s) => !s.is_break);
+            const done = events.filter((s) => s.done).length;
+            const next = nextItem(schedule);
+            return (
+              <div className="mx-auto max-w-3xl space-y-3">
+                {next ? (
+                  <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3">
+                    <div className="text-xs font-semibold uppercase text-amber-800">Up next</div>
+                    <div className="text-lg font-bold">
+                      {next.event} — {next.category} <span className="text-sm font-semibold text-slate-600">({next.round})</span>
+                    </div>
+                    {next.time_label && <div className="text-sm text-slate-600">Scheduled {next.time_label}</div>}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border-2 border-green-300 bg-green-50 p-3 font-bold text-green-800">All events are completed.</div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+                  <span>
+                    <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-green-500 align-middle" /> {done} of {events.length} events done
+                  </span>
+                  <label className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
+                    Hide completed
+                  </label>
+                </div>
+                <ScheduleList items={hideDone ? schedule.filter((s) => !s.done) : schedule} />
+              </div>
+            );
+          })()
+        ) : info && !info.public_results ? (
           <p className="rounded-xl bg-white p-8 text-center text-slate-600">Results are not public yet.</p>
         ) : (
           <>

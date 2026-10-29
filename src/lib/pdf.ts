@@ -61,8 +61,10 @@ export function downloadTablePdf(opts: {
       head: [s.head],
       body: s.body.map((r) => r.map((c) => (c ?? "") as string | number)),
       margin: { top: 28 },
-      styles: { fontSize: 9, cellPadding: 1.8 },
-      headStyles: { fillColor: NAVY },
+      // Grid: straight lines between every column and row (easy to write results in by hand).
+      theme: "grid",
+      styles: { fontSize: 9, cellPadding: 1.8, lineColor: [90, 90, 90], lineWidth: 0.2 },
+      headStyles: { fillColor: NAVY, textColor: 255, lineColor: [90, 90, 90], lineWidth: 0.2 },
       alternateRowStyles: { fillColor: [244, 247, 251] },
       didDrawPage: header,
     });
