@@ -20,7 +20,9 @@ import {
   type Round,
 } from "@/lib/marks";
 import { downloadTablePdf } from "@/lib/pdf";
+import { loadCheckins, type Checkin } from "@/lib/checkins";
 import { supabase } from "@/lib/supabase/client";
+import { canScoreEvent, roleLabel } from "@/lib/types";
 import { cx, fetchAll } from "@/lib/util";
 
 interface Competitor {
@@ -49,10 +51,14 @@ const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => e.key === "Ent
 
 /** Heats & scoring from the ground: random draw into heats/lanes, times and distances, final, then the top 3 to Prize Entry. */
 export default function HeatsPage() {
-  const { categories, events, schoolById, categoryById, settings, ready } = useMeet();
+  const { categories: allCategories, events: allEvents, schoolById, categoryById, settings, profile, canEnter, ready } = useMeet();
   const toast = useToast();
   const { data: snap, loading } = useLive(loadSnapshot, EMPTY_SNAPSHOT, SNAPSHOT_TABLES);
   const { data: marks, loading: marksLoading, refresh } = useLive(loadMarks, [] as Mark[], ["marks"]);
+  const { data: checkins } = useLive(loadCheckins, [] as Checkin[], ["checkins"]);
+  // Station logins (Running, Shot Put, Long Jump) only see the events they score.
+  const events = allEvents.filter((e) => canScoreEvent(profile.role, e));
+  const categories = allCategories.filter((c) => events.some((e) => e.category_id === c.id));
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [eventId, setEventId] = useState<number | null>(null);
   const [roundPick, setRoundPick] = useState<Round>("heat");
@@ -106,6 +112,7 @@ export default function HeatsPage() {
   const overall = ranked(roundMarks, lowerIsBetter);
   const overallRank = new Map(overall.map((r) => [r.mark.id, r.rank]));
   const missing = competitors.filter((c) => !roundMarks.some((m) => keyOf(m) === c.key));
+  const called = new Map(checkins.filter((c) => c.event_id === event?.id).map((c) => [keyOf(c), c.status]));
   const laneCount = Math.max(1, Number(lanes) || 8);
   const qualifyCount = Math.max(1, Number(qualify) || 8);
 
@@ -258,6 +265,12 @@ export default function HeatsPage() {
         title="Heats & Scoring"
         description="Draw heats at random, enter times or distances from the ground, make the final, then send the top 3 to Prize Entry."
       />
+      {!canEnter && (
+        <Note tone="blue">
+          Signed in as <b>{roleLabel(profile.role)}</b> — showing only your events.
+        </Note>
+      )}
+      {!categories.length && <Empty>No events for this login.</Empty>}
 
       <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
         {categories.map((c) => (
@@ -429,6 +442,8 @@ export default function HeatsPage() {
                                   <span className="mr-1 text-slate-500">{c?.bib}</span> {c?.name ?? "?"}
                                 </div>
                                 {c?.school && <div className="text-xs text-slate-500">{c.school}</div>}
+                                {called.get(keyOf(m)) === "present" && <Badge tone="green">Reported</Badge>}
+                                {called.get(keyOf(m)) === "absent" && <Badge tone="red">Absent (call room)</Badge>}
                               </Td>
                               {isField ? (
                                 <>

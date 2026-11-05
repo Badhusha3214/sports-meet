@@ -7,6 +7,8 @@ import type { Category, MeetEvent, Profile, School, Settings } from "@/lib/types
 interface MeetData {
   profile: Profile;
   isAdmin: boolean;
+  /** Admin or data entry: may change registrations, relays and prizes. */
+  canEnter: boolean;
   settings: Settings | null;
   schools: School[];
   categories: Category[];
@@ -58,6 +60,7 @@ export function MeetProvider({ profile, children }: { profile: Profile; children
     () => ({
       profile,
       isAdmin: profile.role === "admin",
+      canEnter: profile.role === "admin" || profile.role === "entry",
       settings,
       schools,
       categories,

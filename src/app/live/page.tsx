@@ -55,7 +55,70 @@ interface PublicScore {
   wins: string | null;
 }
 
+interface EventPerson {
+  heat: number | null;
+  lane: number | null;
+  bib: number | null;
+  name: string;
+  school: string;
+  mark: string;
+  status: string;
+}
+
 const MEDAL = { 1: "🥇", 2: "🥈", 3: "🥉" } as Record<number, string>;
+
+/** Who is in a schedule event: heat & lane once drawn, then times / distances. Refreshes every 20 s while open. */
+function EventPeople({ item }: { item: ScheduleItem }) {
+  const [people, setPeople] = useState<EventPerson[] | null>(null);
+
+  useEffect(() => {
+    const load = async () => {
+      const { data } = await supabase().rpc("public_event_list", { p_schedule: item.id });
+      setPeople((data as EventPerson[] | null) ?? []);
+    };
+    void load();
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, [item.id]);
+
+  if (!people) return <p className="px-4 pb-3 text-sm text-slate-500">Loading…</p>;
+  if (!people.length) return <p className="px-4 pb-3 text-sm text-slate-500">The list for this event is not available yet.</p>;
+
+  const drawn = people.some((p) => p.lane != null);
+  const heats = [...new Set(people.map((p) => p.heat))];
+  return (
+    <div className="space-y-2 border-t border-slate-100 bg-slate-50 px-3 pb-3 pt-2 sm:px-4">
+      <p className="text-xs text-slate-500">
+        {people.length} {people[0].bib == null && people[0].name.startsWith("Team ") ? "teams" : "athletes"}
+        {!drawn && " · heats / order not drawn yet"}
+      </p>
+      {heats.map((h) => (
+        <div key={h ?? "none"}>
+          {drawn && heats.length > 1 && (
+            <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">{h ? `Heat ${h}` : "Not drawn"}</div>
+          )}
+          <table className="w-full overflow-hidden rounded-lg bg-white text-sm">
+            <tbody>
+              {people
+                .filter((p) => p.heat === h)
+                .map((p, i) => (
+                  <tr key={i} className={`border-t border-slate-100 first:border-t-0 ${p.status ? "text-slate-400" : ""}`}>
+                    {drawn && <td className="w-12 px-2 py-1.5 text-xs text-slate-500">{p.lane == null ? "" : /jump|put|throw/i.test(item.event) ? `#${p.lane}` : `Lane ${p.lane}`}</td>}
+                    <td className="w-14 px-2 py-1.5 font-bold">{p.bib ?? ""}</td>
+                    <td className="px-2 py-1.5">
+                      <div className="font-medium">{p.name}</div>
+                      <div className="text-xs text-slate-500">{p.school}</div>
+                    </td>
+                    <td className="px-2 py-1.5 text-right font-semibold">{p.status || p.mark}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** Public, read-only scoreboard (same views as the staff Points Table). Refreshes every 20 seconds. */
 export default function LivePage() {
@@ -70,6 +133,7 @@ export default function LivePage() {
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [tab, setTab] = useState<"schedule" | "results">("schedule");
   const [hideDone, setHideDone] = useState(false);
+  const [openId, setOpenId] = useState<number | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -216,7 +280,19 @@ export default function LivePage() {
                     Hide completed
                   </label>
                 </div>
-                <ScheduleList items={hideDone ? schedule.filter((s) => !s.done) : schedule} />
+                <p className="text-xs text-slate-500">Tap an event to see who is taking part.</p>
+                <ScheduleList
+                  items={hideDone ? schedule.filter((s) => !s.done) : schedule}
+                  openId={openId}
+                  onToggle={(i) => setOpenId(openId === i.id ? null : i.id)}
+                  detail={(i) =>
+                    info && !info.public_results ? (
+                      <p className="px-4 pb-3 text-sm text-slate-500">Start lists are not public yet.</p>
+                    ) : (
+                      <EventPeople item={i} />
+                    )
+                  }
+                />
               </div>
             );
           })()

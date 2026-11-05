@@ -5,7 +5,7 @@ import { useLive, useMeet } from "@/components/meet-context";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Card, Empty, Field, inputCls, Loading, PageHeader, Table, Td } from "@/components/ui";
 import { supabase } from "@/lib/supabase/client";
-import type { Profile, Role } from "@/lib/types";
+import { roleLabel, ROLES, type Profile, type Role } from "@/lib/types";
 import { createUser, deleteUser, resetPassword } from "./actions";
 
 export default function UsersPage() {
@@ -35,7 +35,7 @@ export default function UsersPage() {
   const setRole = async (u: Profile, role: Role) => {
     const { error } = await supabase().from("profiles").update({ role }).eq("id", u.id);
     if (error) toast.error(error);
-    else toast.ok(`${u.email} is now ${role === "admin" ? "an admin" : "data entry"}.`);
+    else toast.ok(`${u.email} is now: ${roleLabel(role)}.`);
     void refresh();
   };
 
@@ -59,7 +59,7 @@ export default function UsersPage() {
     <>
       <PageHeader
         title="Users"
-        description="Admins manage setup, bibs, users and backups. Data-entry users register athletes, relays and prizes."
+        description="Give each desk its own login: Running, Shot Put and Long Jump officials only score their own events; the Call Room only marks who reported."
       />
       <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
         <Card>
@@ -74,10 +74,13 @@ export default function UsersPage() {
             <Field label="Password" hint="At least 8 characters. Give it to the user in person.">
               <input className={inputCls} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} />
             </Field>
-            <Field label="Role">
+            <Field label="Role" hint={ROLES.find((r) => r.value === form.role)?.hint}>
               <select className={inputCls} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
-                <option value="entry">Data entry</option>
-                <option value="admin">Admin</option>
+                {ROLES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
               </select>
             </Field>
             <Button type="submit" variant="success" className="w-full" disabled={busy}>
@@ -100,8 +103,11 @@ export default function UsersPage() {
                     disabled={u.id === me.id}
                     onChange={(e) => setRole(u, e.target.value as Role)}
                   >
-                    <option value="entry">Data entry</option>
-                    <option value="admin">Admin</option>
+                    {ROLES.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
                   </select>
                 </Td>
                 <Td className="whitespace-nowrap">

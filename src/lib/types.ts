@@ -1,6 +1,34 @@
-export type Role = "admin" | "entry";
+export type Role = "admin" | "entry" | "running" | "shot_put" | "long_jump" | "call_room";
 export type Gender = "Boys" | "Girls";
 export type EventKind = "track" | "field" | "relay";
+
+/** Every login, in the order shown on the Users page. Station logins only score their own events. */
+export const ROLES: { value: Role; label: string; hint: string }[] = [
+  { value: "entry", label: "Data entry", hint: "Athletes, relays, prizes and scoring for every event" },
+  { value: "running", label: "Running results", hint: "Heats & scoring for track and relay events only" },
+  { value: "shot_put", label: "Shot Put", hint: "Scoring for Shot Put events only" },
+  { value: "long_jump", label: "Long Jump", hint: "Scoring for Long Jump events only" },
+  { value: "call_room", label: "Call Room", hint: "Marks athletes reported / absent before each event" },
+  { value: "admin", label: "Admin", hint: "Everything, including setup, bibs, users and backups" },
+];
+export const roleLabel = (r: Role) => ROLES.find((x) => x.value === r)?.label ?? r;
+
+/** Same rule as public.can_score() in the database. */
+export function canScoreEvent(role: Role, e: { name: string; kind: EventKind }): boolean {
+  switch (role) {
+    case "admin":
+    case "entry":
+      return true;
+    case "running":
+      return e.kind === "track" || e.kind === "relay";
+    case "shot_put":
+      return /shot.*put/i.test(e.name);
+    case "long_jump":
+      return /long.*jump/i.test(e.name);
+    default:
+      return false;
+  }
+}
 
 export interface Profile {
   id: string;

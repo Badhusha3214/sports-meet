@@ -2,30 +2,39 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMeet } from "@/components/meet-context";
 import { supabase } from "@/lib/supabase/client";
+import { roleLabel, type Role } from "@/lib/types";
 import { cx } from "@/lib/util";
 
-const NAV: { href: string; label: string; icon: string; admin?: boolean }[] = [
-  { href: "/", label: "Dashboard", icon: "🏠" },
+const ENTRY: Role[] = ["admin", "entry"];
+const SCORERS: Role[] = [...ENTRY, "running", "shot_put", "long_jump"];
+
+/** `roles` = who sees the page (all logins when left out); `admin` pages are grouped at the bottom. */
+const NAV: { href: string; label: string; icon: string; admin?: boolean; roles?: Role[] }[] = [
+  { href: "/", label: "Dashboard", icon: "🏠", roles: ENTRY },
   { href: "/schedule", label: "Schedule", icon: "🕒" },
-  { href: "/heats", label: "Heats & Scoring", icon: "⏱" },
-  { href: "/results", label: "Prize Entry", icon: "🏅" },
-  { href: "/certificates", label: "Certificates", icon: "📜" },
-  { href: "/athletes", label: "Athletes", icon: "🏃" },
-  { href: "/import", label: "Excel Import", icon: "📥" },
+  { href: "/callroom", label: "Call Room", icon: "📣", roles: [...ENTRY, "call_room"] },
+  { href: "/heats", label: "Heats & Scoring", icon: "⏱", roles: SCORERS },
+  { href: "/results", label: "Prize Entry", icon: "🏅", roles: ENTRY },
+  { href: "/certificates", label: "Certificates", icon: "📜", roles: ENTRY },
+  { href: "/athletes", label: "Athletes", icon: "🏃", roles: ENTRY },
+  { href: "/import", label: "Excel Import", icon: "📥", roles: ENTRY },
   { href: "/events", label: "Start Lists", icon: "📋" },
-  { href: "/relays", label: "Relay Teams", icon: "🔁" },
+  { href: "/relays", label: "Relay Teams", icon: "🔁", roles: ENTRY },
   { href: "/points", label: "Points Table", icon: "🏆" },
-  { href: "/bibs", label: "Bib Numbers", icon: "🔢", admin: true },
-  { href: "/setup", label: "Meet Setup", icon: "⚙️", admin: true },
-  { href: "/users", label: "Users", icon: "👥", admin: true },
-  { href: "/backup", label: "Backup", icon: "💾", admin: true },
+  { href: "/bibs", label: "Bib Numbers", icon: "🔢", admin: true, roles: ["admin"] },
+  { href: "/setup", label: "Meet Setup", icon: "⚙️", admin: true, roles: ["admin"] },
+  { href: "/users", label: "Users", icon: "👥", admin: true, roles: ["admin"] },
+  { href: "/backup", label: "Backup", icon: "💾", admin: true, roles: ["admin"] },
 ];
 
+/** Where a station login lands when it opens a page it doesn't use (e.g. the dashboard). */
+const homeFor = (role: Role) => (role === "call_room" ? "/callroom" : ENTRY.includes(role) ? "/" : "/heats");
+
 export function Shell({ children }: { children: ReactNode }) {
-  const { profile, isAdmin, settings } = useMeet();
+  const { profile, settings } = useMeet();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -36,8 +45,14 @@ export function Shell({ children }: { children: ReactNode }) {
     router.refresh();
   };
 
-  const items = NAV.filter((n) => !n.admin || isAdmin);
+  const items = NAV.filter((n) => !n.roles || n.roles.includes(profile.role));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const page = [...NAV].sort((a, b) => b.href.length - a.href.length).find((n) => active(n.href));
+  const allowed = !page?.roles || page.roles.includes(profile.role);
+
+  useEffect(() => {
+    if (!allowed) router.replace(homeFor(profile.role));
+  }, [allowed, profile.role, router]);
 
   return (
     <div className="min-h-screen bg-slate-50 lg:flex">
@@ -83,14 +98,27 @@ export function Shell({ children }: { children: ReactNode }) {
           </a>
           <div className="mt-4 border-t border-white/15 px-3 pt-3 text-xs text-blue-200">
             <div className="truncate font-semibold text-white">{profile.full_name || profile.email}</div>
-            <div>{isAdmin ? "Administrator" : "Data entry"}</div>
+            <div>{profile.role === "admin" ? "Administrator" : roleLabel(profile.role)}</div>
             <button onClick={signOut} className="mt-2 rounded-md bg-white/10 px-3 py-1.5 font-semibold text-white hover:bg-white/20">
               Sign out
             </button>
           </div>
         </nav>
       </aside>
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 print:p-0">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 print:p-0">
+        {allowed ? (
+          children
+        ) : (
+          <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <p className="mb-4 text-slate-700">
+              This page is not part of the <b>{roleLabel(profile.role)}</b> login.
+            </p>
+            <Link href={homeFor(profile.role)} className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">
+              Go to {NAV.find((n) => n.href === homeFor(profile.role))?.label}
+            </Link>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
