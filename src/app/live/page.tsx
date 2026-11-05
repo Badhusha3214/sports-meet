@@ -270,7 +270,7 @@ export default function LivePage() {
           />
           <div className="min-w-0 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-300 sm:text-xs">Archdiocese of Thiruvalla</p>
-            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-4xl">{info?.meet_name || "Interschool Sports Meet"}</h1>
+            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-4xl">{info?.meet_name || "VELOCIA 26"}</h1>
             <p className="mt-1 text-sm text-blue-100 sm:text-base">{[info?.venue, fmtDate(info?.meet_date)].filter(Boolean).join(" • ")}</p>
           </div>
           <Image

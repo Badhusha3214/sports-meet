@@ -63,8 +63,8 @@ export function Shell({ children }: { children: ReactNode }) {
       >
         <div className="flex items-center justify-between px-4 py-4">
           <Link href="/" className="block leading-tight" onClick={() => setOpen(false)}>
-            <div className="text-xs uppercase tracking-widest text-blue-200">Sports Meet</div>
-            <div className="text-sm font-bold">{settings?.meet_name || "Interschool Sports Meet"}</div>
+            <div className="text-xs uppercase tracking-widest text-blue-200">Velocia 26</div>
+            <div className="text-sm font-bold">{settings?.meet_name || "VELOCIA 26"}</div>
           </Link>
           <button className="rounded-md px-2 py-1 text-2xl lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             ☰

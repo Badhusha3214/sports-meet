@@ -24,7 +24,7 @@ export function downloadTablePdf(opts: {
 }) {
   const doc = new jsPDF({ orientation: opts.landscape ? "landscape" : "portrait", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
-  const meet = opts.settings?.meet_name || "Interschool Sports Meet";
+  const meet = opts.settings?.meet_name || "VELOCIA 26";
   const sub = [opts.settings?.venue, fmtDate(opts.settings?.meet_date)].filter(Boolean).join(" • ");
 
   const header = () => {

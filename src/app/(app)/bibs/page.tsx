@@ -28,7 +28,7 @@ function bibCardsPdf(list: Athlete[], school: (a: Athlete) => string, category: 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
     doc.setTextColor(18, 59, 104);
-    doc.text((s?.meet_name || "Interschool Sports Meet").toUpperCase(), W / 2, top + 24, { align: "center" });
+    doc.text((s?.meet_name || "VELOCIA 26").toUpperCase(), W / 2, top + 24, { align: "center" });
     doc.setTextColor(0);
     doc.setFontSize(120);
     doc.text(String(a.bib ?? ""), W / 2, top + 88, { align: "center" });

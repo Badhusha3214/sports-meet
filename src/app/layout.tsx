@@ -9,7 +9,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Sports Meet Manager",
+  title: "VELOCIA 26 — Inter School Sports",
   description: "Registration, bibs, results, points and certificates for an interschool sports meet",
 };
 

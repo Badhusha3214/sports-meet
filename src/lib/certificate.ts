@@ -49,7 +49,7 @@ function drawCertificate(doc: jsPDF, c: CertificateData, s: Settings | null) {
   doc.setTextColor(...NAVY);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
-  doc.text((s?.meet_name || "Interschool Sports Meet").toUpperCase(), cx, 33, { align: "center" });
+  doc.text((s?.meet_name || "VELOCIA 26").toUpperCase(), cx, 33, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
   doc.setTextColor(80);
