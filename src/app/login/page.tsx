@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button, Field, inputCls } from "@/components/ui";
@@ -29,7 +30,10 @@ function LoginForm() {
   return (
     <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl">
       <div className="text-center">
-        <div className="text-4xl">🏅</div>
+        <div className="flex justify-center gap-3">
+          <Image src="/logo-velocia.png" alt="Velocia 2026" width={72} height={72} priority />
+          <Image src="/logo-agency.png" alt="Corporate Educational Agency, Thiruvalla" width={72} height={72} priority />
+        </div>
         <h1 className="mt-2 text-xl font-bold text-slate-900">Sports Meet Manager</h1>
         <p className="text-sm text-slate-500">Sign in to continue</p>
       </div>

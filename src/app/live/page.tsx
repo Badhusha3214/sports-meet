@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import {
   buildStandings,
@@ -15,6 +16,7 @@ import { nextItem, ScheduleList, type ScheduleItem } from "@/components/schedule
 import { supabase } from "@/lib/supabase/client";
 import type { EventKind, PointsRow } from "@/lib/types";
 import { fmtDate, POSITION_LABEL } from "@/lib/util";
+import { downloadWinnersExcel, downloadWinnersPdf } from "@/lib/winners";
 
 interface PublicResult {
   event_id: number;
@@ -194,8 +196,34 @@ export default function LivePage() {
   const resultCount = (g: { categories: { name: string }[] }) =>
     results.filter((r) => g.categories.some((c) => c.name === r.category)).length;
 
+  // Printable winners list for the chosen age group (or everyone), already in programme order.
+  const winnerRows = results
+    .filter((r) => !selected || selected.categories.some((c) => c.name === r.category))
+    .map((r) => ({ category: r.category, event: r.event, position: r.position, name: r.competitor, school: r.school, performance: r.performance }));
+
   const resultsSection = (
     <section className="space-y-4">
+      {winnerRows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 shadow-sm">
+          <span className="text-sm font-semibold text-slate-700">
+            🖨 Winners list{selected ? ` — ${selected.name}` : ""} <span className="font-normal text-slate-500">({winnerRows.length})</span>
+          </span>
+          <div className="flex gap-2">
+            <button
+              onClick={() => downloadWinnersPdf(winnerRows, info)}
+              className="rounded-lg bg-[#123b68] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#0d2c4f]"
+            >
+              Print / PDF
+            </button>
+            <button
+              onClick={() => downloadWinnersExcel(winnerRows)}
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              Excel
+            </button>
+          </div>
+        </div>
+      )}
       {!byCategory.size && (
         <p className="rounded-xl bg-white p-8 text-center text-slate-500">No results{selected ? " in this age group" : ""} yet.</p>
       )}
@@ -224,17 +252,66 @@ export default function LivePage() {
 
   return (
     <div className="min-h-screen bg-slate-100">
-      <header className="bg-[#123b68] px-4 py-6 text-center text-white">
-        <h1 className="text-2xl font-bold sm:text-3xl">{info?.meet_name || "Interschool Sports Meet"}</h1>
-        <p className="text-blue-100">{[info?.venue, fmtDate(info?.meet_date)].filter(Boolean).join(" • ")}</p>
-        <p className="mt-1 text-xs text-blue-200">
-          Live results{updated && ` • updated ${updated.toLocaleTimeString()}`} •{" "}
-          <a href="/verify" className="underline">
+      <header className="relative overflow-hidden bg-gradient-to-br from-[#0d2c4f] via-[#123b68] to-[#1769aa] px-4 pb-14 pt-6 text-white">
+        {/* soft track-lane stripes in the background */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{ backgroundImage: "repeating-linear-gradient(-12deg, #fff 0 2px, transparent 2px 46px)" }}
+        />
+        <div className="relative mx-auto flex max-w-4xl items-center justify-center gap-4 sm:gap-8">
+          <Image
+            src="/logo-velocia.png"
+            alt="Velocia 2026 Inter School Sports"
+            width={112}
+            height={112}
+            priority
+            className="h-20 w-20 rounded-full bg-white p-1 shadow-lg ring-4 ring-white/20 sm:h-28 sm:w-28"
+          />
+          <div className="min-w-0 text-center">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-300 sm:text-xs">Archdiocese of Thiruvalla</p>
+            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-4xl">{info?.meet_name || "Interschool Sports Meet"}</h1>
+            <p className="mt-1 text-sm text-blue-100 sm:text-base">{[info?.venue, fmtDate(info?.meet_date)].filter(Boolean).join(" • ")}</p>
+          </div>
+          <Image
+            src="/logo-agency.png"
+            alt="Corporate Educational Agency, Thiruvalla"
+            width={112}
+            height={112}
+            priority
+            className="h-20 w-20 rounded-full bg-white p-1 shadow-lg ring-4 ring-white/20 sm:h-28 sm:w-28"
+          />
+        </div>
+        <p className="relative mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-blue-100">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/90 px-2.5 py-0.5 font-bold uppercase tracking-wide text-white">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Live
+          </span>
+          {updated && <span>Updated {updated.toLocaleTimeString()}</span>}
+          <a href="/verify" className="underline hover:text-white">
             Verify a certificate
           </a>
         </p>
       </header>
-      <main className="mx-auto max-w-6xl p-4">
+      <main className="relative mx-auto -mt-9 max-w-6xl p-4">
+        {!!schedule.length && (
+          <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+            {[
+              { label: "Events done", value: `${schedule.filter((s) => !s.is_break && s.done).length}/${schedule.filter((s) => !s.is_break).length}`, icon: "✅" },
+              { label: "Medals won", value: results.length, icon: "🏅" },
+              { label: "Schools", value: schools.length || "—", icon: "🏫" },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl bg-white px-3 py-3 text-center shadow-md">
+                <div className="text-xl font-extrabold text-[#123b68] sm:text-2xl">
+                  <span className="mr-1 text-base sm:text-lg" aria-hidden>
+                    {s.icon}
+                  </span>
+                  {s.value}
+                </div>
+                <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500 sm:text-xs">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
         {!!schedule.length && (
           <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-sm">
             {(

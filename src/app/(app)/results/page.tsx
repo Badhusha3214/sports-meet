@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 import { useLive, useMeet } from "@/components/meet-context";
 import { useToast } from "@/components/toast";
-import { Button, Card, Empty, inputCls, Loading, PageHeader } from "@/components/ui";
+import { Button, Card, Empty, ExportButtons, inputCls, Loading, PageHeader } from "@/components/ui";
 import { downloadCertificates, meritCertificates, safeFileName } from "@/lib/certificate";
 import { EMPTY_SNAPSHOT, loadSnapshot, SNAPSHOT_TABLES } from "@/lib/load";
 import { supabase } from "@/lib/supabase/client";
 import type { Result } from "@/lib/types";
 import { cx, POSITION_LABEL } from "@/lib/util";
+import { downloadWinnersExcel, downloadWinnersPdf, type WinnerRow } from "@/lib/winners";
 
 interface Competitor {
   key: string;
@@ -34,7 +35,7 @@ const MEDAL_ON: Record<number, string> = {
 
 export default function PrizeEntryPage() {
   const meet = useMeet();
-  const { categories, events, schoolById, settings, ready } = meet;
+  const { categories, events, schoolById, categoryById, settings, ready } = meet;
   const toast = useToast();
   const { data: snap, loading, refresh } = useLive(loadSnapshot, EMPTY_SNAPSHOT, SNAPSHOT_TABLES);
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -144,6 +145,40 @@ export default function PrizeEntryPage() {
     downloadCertificates(certs, settings, `Certificates_${safeFileName(label)}`).catch((e) => toast.error(e));
   };
 
+  // Every placing in the meet, in programme order; relays list the team's runners.
+  const winners = (): WinnerRow[] => {
+    const athletes = new Map(snap.athletes.map((a) => [a.id, a]));
+    const teams = new Map(snap.teams.map((t) => [t.id, t]));
+    return events.flatMap((e) =>
+      [...(resultsByEvent.get(e.id) ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map((r) => {
+          const a = r.athlete_id ? athletes.get(r.athlete_id) : undefined;
+          const t = r.relay_team_id ? teams.get(r.relay_team_id) : undefined;
+          const runners = t
+            ? snap.members
+                .filter((m) => m.team_id === t.id)
+                .map((m) => athletes.get(m.athlete_id)?.name)
+                .filter(Boolean)
+                .join(", ")
+            : "";
+          return {
+            category: categoryById.get(e.category_id)?.name ?? "",
+            event: e.name,
+            position: r.position,
+            name: a ? `${a.bib ? `${a.bib} · ` : ""}${a.name}` : `Team ${t?.team_label ?? ""}${runners ? ` (${runners})` : ""}`,
+            school: schoolById.get(a?.school_id ?? t?.school_id ?? -1)?.name ?? "",
+            performance: r.performance,
+          };
+        }),
+    );
+  };
+  const exportWinners = (fn: (rows: WinnerRow[]) => void) => {
+    const rows = winners();
+    if (!rows.length) return toast.error("No winners entered yet.");
+    fn(rows);
+  };
+
   if (!ready || loading) return <Loading />;
 
   const podium = ([1, 2, 3] as const).map((p) => eventResults.find((r) => r.position === p));
@@ -155,6 +190,12 @@ export default function PrizeEntryPage() {
       <PageHeader
         title="Prize Entry"
         description="Pick the event, then tap the medal next to each winner. Certificates are ready the moment you save."
+        actions={
+          <>
+            <span className="self-center text-sm font-semibold text-slate-600">🖨 Winners list:</span>
+            <ExportButtons onExcel={() => exportWinners(downloadWinnersExcel)} onPdf={() => exportWinners((r) => downloadWinnersPdf(r, settings))} />
+          </>
+        }
       />
 
       {/* Step 1: category */}
