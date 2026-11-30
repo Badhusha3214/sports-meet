@@ -181,7 +181,7 @@ export default function PointsPage() {
 
       {view === "individual" ? (
         <>
-          <p className="mb-3 text-sm text-slate-600">
+          <p className="mb-3 text-sm text-muted">
             Best girl and best boy in each age group from individual events (relays not included): {settings?.points_first} /{" "}
             {settings?.points_second} / {settings?.points_third} points for 1st / 2nd / 3rd. Ties go to more golds, then silvers, then
             bronzes; otherwise joint champions.
@@ -189,7 +189,7 @@ export default function PointsPage() {
           <div className="space-y-5">
             {groups.map((g) => (
               <section key={g.key}>
-                <h2 className="mb-2 text-lg font-bold text-[#123b68]">{g.name}</h2>
+                <h2 className="mb-2 text-lg font-bold text-ink">{g.name}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   {g.categories.map((c) => (
                     <ChampionCard key={c.id} category={c} scores={athleteScores} top={4} />
@@ -209,8 +209,8 @@ export default function PointsPage() {
             </div>
           )}
           <Card>
-            <h2 className="text-lg font-bold">{selected ? `🏅 ${selected.name} — schools` : "🏆 Overall championship"}</h2>
-            <p className="mb-3 text-xs text-slate-500">
+            <h2 className="text-lg font-bold">{selected ? `${selected.name} — schools` : "Overall championship"}</h2>
+            <p className="mb-3 text-xs text-muted">
               {selected
                 ? `${selected.categories.map((c) => c.name).join(" + ")} added together.${
                     selected.counts_for_points ? "" : " Not added to the overall total."

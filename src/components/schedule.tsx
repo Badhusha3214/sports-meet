@@ -45,15 +45,18 @@ export function ScheduleList({
 }) {
   const next = nextItem(items);
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-md border border-line bg-white">
       {items.map((i) =>
         i.is_break ? (
-          <div key={i.id} className="border-t border-slate-200 bg-slate-100 px-4 py-2 text-center text-sm font-semibold text-slate-600 first:border-t-0">
-            {i.time_label && <span className="mr-2 text-slate-500">{i.time_label}</span>}
-            {i.event}
+          <div key={i.id} className="flex items-center gap-3 border-t border-line bg-paper px-4 py-2 first:border-t-0">
+            <div className="flex-1 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
+              {i.time_label && <span className="mr-2">{i.time_label}</span>}
+              {i.event}
+            </div>
+            {action?.(i)}
           </div>
         ) : (
-          <div key={i.id} className="border-t border-slate-100 first:border-t-0">
+          <div key={i.id} className="border-t border-line/70 first:border-t-0">
           <div
             role={onToggle ? "button" : undefined}
             tabIndex={onToggle ? 0 : undefined}
@@ -61,39 +64,29 @@ export function ScheduleList({
             onClick={onToggle && (() => onToggle(i))}
             onKeyDown={onToggle && ((e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onToggle(i)))}
             className={cx(
-              "flex items-center gap-3 px-3 py-2.5 sm:px-4",
-              onToggle && "cursor-pointer hover:bg-slate-50",
-              i.done && "bg-green-50",
-              i === next && "bg-amber-50 ring-2 ring-inset ring-amber-300",
+              "flex items-center gap-3 border-l-[3px] px-3 py-2.5 sm:px-4",
+              onToggle && "cursor-pointer hover:bg-paper",
+              i === next ? "border-accent bg-accent-soft/60" : i.done ? "border-emerald-600" : "border-transparent",
             )}
           >
-            <span className="w-7 shrink-0 text-right text-xs text-slate-400">{i.sl_no}</span>
-            <span className={cx("w-20 shrink-0 text-sm font-semibold", i.done ? "text-green-700" : "text-slate-800")}>
-              {time ? time(i) : i.time_label || <span className="font-normal text-slate-400">↳ next</span>}
+            <span className="w-6 shrink-0 text-right text-xs text-muted/70">{i.sl_no}</span>
+            <span className={cx("w-20 shrink-0 text-sm font-semibold", i.done ? "text-muted" : "text-ink")}>
+              {time ? time(i) : i.time_label || <span className="font-normal text-muted/70">↳ next</span>}
             </span>
             <div className="min-w-0 flex-1">
-              <div className={cx("font-semibold", i.done && "text-green-800")}>{i.event}</div>
-              <div className="text-xs text-slate-500">
+              <div className={cx("font-semibold", i.done ? "text-muted" : "text-ink")}>{i.event}</div>
+              <div className="text-xs text-muted">
                 {i.category}
-                {i.round && (
-                  <span
-                    className={cx(
-                      "ml-2 rounded px-1.5 py-0.5 text-[11px] font-semibold",
-                      i.round === "Final" ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-600",
-                    )}
-                  >
-                    {i.round}
-                  </span>
-                )}
+                {i.round && <span className={cx("ml-2 font-semibold uppercase tracking-wide", i.round === "Final" && "text-brand")}>{i.round}</span>}
               </div>
             </div>
             {i.done ? (
-              <span className="shrink-0 rounded-full bg-green-600 px-2.5 py-1 text-xs font-bold text-white">✓ Done</span>
+              <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-emerald-700">✓ Done</span>
             ) : i === next ? (
-              <span className="shrink-0 rounded-full bg-amber-400 px-2.5 py-1 text-xs font-bold text-amber-950">Up next</span>
+              <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-accent">Up next</span>
             ) : null}
             {action?.(i)}
-            {onToggle && <span className={cx("shrink-0 text-slate-400 transition", openId === i.id && "rotate-180")}>▾</span>}
+            {onToggle && <span className={cx("shrink-0 text-muted transition-transform", openId === i.id && "rotate-180")}>▾</span>}
           </div>
           {openId === i.id && detail?.(i)}
           </div>

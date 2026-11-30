@@ -1,10 +1,41 @@
 @import "tailwindcss";
 
+/*
+ * VELOCIA 26 design tokens — "printed athletics programme":
+ * warm paper, navy ink, one track-orange accent, thin rules instead of shadows.
+ * See DESIGN.md for the rationale.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-body), Arial, Helvetica, sans-serif;
+  --font-display: var(--font-display-face), "Arial Narrow", Arial, sans-serif;
+
+  --color-ink: #0f2340; /* headings, primary buttons, sidebar */
+  --color-brand: #123b68; /* the Velocia navy */
+  --color-brand-soft: #e8eef6; /* selected rows, chips */
+  --color-accent: #e4572e; /* track orange: live, up next, focus rule */
+  --color-accent-soft: #fdeee8;
+  --color-paper: #f6f5f1; /* page background */
+  --color-line: #e2dfd7; /* borders and rules */
+  --color-muted: #5d6676; /* secondary text */
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: #f6f5f1; /* paper */
+  color: #17202e;
+  font-family: var(--font-body), Arial, Helvetica, sans-serif;
+  font-feature-settings: "tnum" 1; /* bibs, times and points line up */
+}
+
+/* Headings use the condensed sport face. */
+h1,
+h2,
+h3 {
+  /* next/font's variable directly — `@theme inline` does not emit --font-display as a CSS variable. */
+  font-family: var(--font-display-face), "Arial Narrow", Arial, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid #e4572e; /* accent */
+  outline-offset: 2px;
 }

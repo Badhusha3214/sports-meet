@@ -34,12 +34,41 @@ export interface Profile {
   id: string;
   email: string | null;
   full_name: string;
+  /** A superadmin is given "admin" here: inside the meet they have open they can do everything an admin can. */
   role: Role;
+  /** The meet this login belongs to (for the superadmin: the meet they have open). */
+  meet_id: number | null;
+  /** Creates meets and their admins; can open any meet. */
+  superadmin: boolean;
   created_at: string;
 }
 
+/** One meet as the superadmin sees it. */
+export interface MeetSummary {
+  id: number;
+  slug: string;
+  meet_name: string;
+  venue: string;
+  meet_date: string | null;
+  logo_path: string | null;
+  created_at: string;
+  athletes: number;
+  events: number;
+  admins: string | null;
+}
+
+export interface ClassRow {
+  id: number;
+  name: string;
+  sort_order: number;
+}
+
 export interface Settings {
-  id: 1;
+  id: number;
+  /** Public address of the meet: /live?m=<slug>. Only the superadmin changes it. */
+  slug: string;
+  /** Path in the public "logos" bucket, e.g. "3/logo-1732950000.png". */
+  logo_path: string | null;
   meet_name: string;
   venue: string;
   meet_date: string | null;
@@ -96,6 +125,8 @@ export interface Athlete {
   gender: Gender;
   bib: number | null;
   photo_path: string | null;
+  /** Student's class, e.g. "8 A". */
+  class_name: string | null;
   created_at: string;
 }
 

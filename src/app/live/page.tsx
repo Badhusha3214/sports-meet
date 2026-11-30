@@ -13,6 +13,7 @@ import {
   type StandingsView,
 } from "@/components/standings";
 import { nextItem, ScheduleList, type ScheduleItem } from "@/components/schedule";
+import { logoUrl } from "@/lib/logo";
 import { supabase } from "@/lib/supabase/client";
 import type { EventKind, PointsRow } from "@/lib/types";
 import { fmtDate, POSITION_LABEL } from "@/lib/util";
@@ -31,6 +32,10 @@ interface PublicResult {
 }
 
 interface MeetInfo {
+  id: number;
+  slug: string;
+  logo_path: string | null;
+  organiser: string;
   meet_name: string;
   venue: string;
   meet_date: string | null;
@@ -83,33 +88,33 @@ function EventPeople({ item }: { item: ScheduleItem }) {
     return () => clearInterval(t);
   }, [item.id]);
 
-  if (!people) return <p className="px-4 pb-3 text-sm text-slate-500">Loading…</p>;
-  if (!people.length) return <p className="px-4 pb-3 text-sm text-slate-500">The list for this event is not available yet.</p>;
+  if (!people) return <p className="px-4 pb-3 text-sm text-muted">Loading…</p>;
+  if (!people.length) return <p className="px-4 pb-3 text-sm text-muted">The list for this event is not available yet.</p>;
 
   const drawn = people.some((p) => p.lane != null);
   const heats = [...new Set(people.map((p) => p.heat))];
   return (
-    <div className="space-y-2 border-t border-slate-100 bg-slate-50 px-3 pb-3 pt-2 sm:px-4">
-      <p className="text-xs text-slate-500">
+    <div className="space-y-2 border-t border-line/70 bg-paper px-3 pb-3 pt-2 sm:px-4">
+      <p className="text-xs text-muted">
         {people.length} {people[0].bib == null && people[0].name.startsWith("Team ") ? "teams" : "athletes"}
         {!drawn && " · heats / order not drawn yet"}
       </p>
       {heats.map((h) => (
         <div key={h ?? "none"}>
           {drawn && heats.length > 1 && (
-            <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">{h ? `Heat ${h}` : "Not drawn"}</div>
+            <div className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{h ? `Heat ${h}` : "Not drawn"}</div>
           )}
-          <table className="w-full overflow-hidden rounded-lg bg-white text-sm">
+          <table className="w-full overflow-hidden rounded-md bg-white text-sm">
             <tbody>
               {people
                 .filter((p) => p.heat === h)
                 .map((p, i) => (
-                  <tr key={i} className={`border-t border-slate-100 first:border-t-0 ${p.status ? "text-slate-400" : ""}`}>
-                    {drawn && <td className="w-12 px-2 py-1.5 text-xs text-slate-500">{p.lane == null ? "" : /jump|put|throw/i.test(item.event) ? `#${p.lane}` : `Lane ${p.lane}`}</td>}
+                  <tr key={i} className={`border-t border-line/70 first:border-t-0 ${p.status ? "text-muted" : ""}`}>
+                    {drawn && <td className="w-12 px-2 py-1.5 text-xs text-muted">{p.lane == null ? "" : /jump|put|throw/i.test(item.event) ? `#${p.lane}` : `Lane ${p.lane}`}</td>}
                     <td className="w-14 px-2 py-1.5 font-bold">{p.bib ?? ""}</td>
                     <td className="px-2 py-1.5">
                       <div className="font-medium">{p.name}</div>
-                      <div className="text-xs text-slate-500">{p.school}</div>
+                      <div className="text-xs text-muted">{p.school}</div>
                     </td>
                     <td className="px-2 py-1.5 text-right font-semibold">{p.status || p.mark}</td>
                   </tr>
@@ -136,21 +141,32 @@ export default function LivePage() {
   const [tab, setTab] = useState<"schedule" | "results">("schedule");
   const [hideDone, setHideDone] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
+    // /live?m=<meet address>; plain /live is the first meet, so old links and QR codes keep working.
+    const slug = new URLSearchParams(window.location.search).get("m")?.trim() || null;
+    let meet: MeetInfo | null = null;
     const load = async () => {
       const sb = supabase();
+      if (!meet) {
+        const { data } = await sb.rpc("public_meet_info", { p_slug: slug });
+        meet = ((data as MeetInfo[] | null) ?? [])[0] ?? null;
+        if (!meet) return setMissing(true);
+        document.title = `${meet.meet_name} · Live`;
+      }
+      const m = { p_meet: meet.id };
       const [i, p, cp, c, sc, r, sch] = await Promise.all([
-        sb.rpc("public_meet_info"),
-        sb.rpc("school_points"),
-        sb.rpc("school_category_points"),
-        sb.rpc("public_categories"),
-        sb.rpc("public_individual_scores"),
-        sb.rpc("public_results"),
-        sb.from("schedule").select("*").order("sort_order").order("id"),
+        sb.rpc("public_meet_info", { p_slug: meet.slug }),
+        sb.rpc("school_points", m),
+        sb.rpc("school_category_points", m),
+        sb.rpc("public_categories", m),
+        sb.rpc("public_individual_scores", m),
+        sb.rpc("public_results", m),
+        sb.rpc("public_schedule", m),
       ]);
       setSchedule((sch.data as ScheduleItem[]) ?? []);
-      setInfo(((i.data as MeetInfo[] | null) ?? [])[0] ?? null);
+      setInfo(((i.data as MeetInfo[] | null) ?? [])[0] ?? meet);
       setSchools(((p.data as PointsRow[] | null) ?? []).map((x) => ({ id: x.school_id, name: x.school })));
       setCatPoints((cp.data as CategoryPoints[]) ?? []);
       setCategories((c.data as PublicCategory[]) ?? []);
@@ -204,20 +220,20 @@ export default function LivePage() {
   const resultsSection = (
     <section className="space-y-4">
       {winnerRows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 shadow-sm">
-          <span className="text-sm font-semibold text-slate-700">
-            🖨 Winners list{selected ? ` — ${selected.name}` : ""} <span className="font-normal text-slate-500">({winnerRows.length})</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-3">
+          <span className="text-sm text-muted">
+            <b className="font-semibold text-ink">Winners list{selected ? ` — ${selected.name}` : ""}</b> · {winnerRows.length} placings
           </span>
           <div className="flex gap-2">
             <button
               onClick={() => downloadWinnersPdf(winnerRows, info)}
-              className="rounded-lg bg-[#123b68] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#0d2c4f]"
+              className="rounded-md bg-ink px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand"
             >
               Print / PDF
             </button>
             <button
               onClick={() => downloadWinnersExcel(winnerRows)}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+              className="rounded-md border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink hover:border-ink/40"
             >
               Excel
             </button>
@@ -225,21 +241,23 @@ export default function LivePage() {
         </div>
       )}
       {!byCategory.size && (
-        <p className="rounded-xl bg-white p-8 text-center text-slate-500">No results{selected ? " in this age group" : ""} yet.</p>
+        <p className="rounded-md border border-line bg-white p-8 text-center text-muted">No results{selected ? " in this age group" : ""} yet.</p>
       )}
       {[...byCategory].map(([cat, evs]) => (
-        <div key={cat} className="rounded-xl bg-white p-4 shadow-sm">
-          <h2 className="mb-2 font-bold text-[#123b68]">{cat}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div key={cat} className="rounded-md border border-line bg-white p-4 sm:p-5">
+          <h2 className="mb-3 text-2xl font-bold uppercase text-ink">{cat}</h2>
+          <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
             {[...evs].map(([ev, rows]) => (
-              <div key={ev} className="rounded-lg border border-slate-200 p-3">
-                <div className="mb-1 text-sm font-semibold">{ev}</div>
+              <div key={ev} className="border-t-2 border-ink pt-2">
+                <div className="mb-1 text-sm font-semibold uppercase tracking-wide text-ink">{ev}</div>
                 {rows.map((r) => (
-                  <div key={r.position} className="flex items-baseline gap-2 py-0.5 text-sm">
-                    <span>{MEDAL[r.position] ?? POSITION_LABEL[r.position]}</span>
-                    <span className="font-medium">{r.competitor}</span>
-                    <span className="truncate text-xs text-slate-500">{r.school}</span>
-                    {r.performance && <span className="ml-auto text-xs font-semibold">{r.performance}</span>}
+                  <div key={r.position} className="flex items-baseline gap-2 border-b border-line/70 py-1.5 text-sm last:border-0">
+                    <span className="w-5 shrink-0">{MEDAL[r.position] ?? POSITION_LABEL[r.position]}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium text-ink">{r.competitor}</span>
+                      <span className="block truncate text-xs text-muted">{r.school}</span>
+                    </span>
+                    {r.performance && <span className="shrink-0 font-semibold tabular-nums">{r.performance}</span>}
                   </div>
                 ))}
               </div>
@@ -250,86 +268,84 @@ export default function LivePage() {
     </section>
   );
 
+  if (missing)
+    return (
+      <div className="mx-auto mt-24 max-w-md px-4 text-center">
+        <h1 className="text-3xl font-bold uppercase">Meet not found</h1>
+        <p className="mt-2 text-muted">Check the link or scan the QR code again.</p>
+      </div>
+    );
+
+  // The original meet keeps its two-logo VELOCIA header until it uploads its own logo.
+  const velocia = !!info && !info.logo_path && /velocia/i.test(info.meet_name);
+
   return (
-    <div className="min-h-screen bg-slate-100">
-      <header className="relative overflow-hidden bg-gradient-to-br from-[#0d2c4f] via-[#123b68] to-[#1769aa] px-4 pb-14 pt-6 text-white">
-        {/* soft track-lane stripes in the background */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{ backgroundImage: "repeating-linear-gradient(-12deg, #fff 0 2px, transparent 2px 46px)" }}
-        />
-        <div className="relative mx-auto flex max-w-4xl items-center justify-center gap-4 sm:gap-8">
-          <Image
-            src="/logo-velocia.png"
-            alt="Velocia 2026 Inter School Sports"
-            width={112}
-            height={112}
-            priority
-            className="h-20 w-20 rounded-full bg-white p-1 shadow-lg ring-4 ring-white/20 sm:h-28 sm:w-28"
-          />
-          <div className="min-w-0 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-300 sm:text-xs">Archdiocese of Thiruvalla</p>
-            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-4xl">{info?.meet_name || "VELOCIA 26"}</h1>
-            <p className="mt-1 text-sm text-blue-100 sm:text-base">{[info?.venue, fmtDate(info?.meet_date)].filter(Boolean).join(" • ")}</p>
+    <div className="min-h-screen">
+      <header className="bg-ink text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-4 px-4 pb-6 pt-6 sm:pt-8">
+          <div className="flex shrink-0 gap-2">
+            {info && (
+              // eslint-disable-next-line @next/next/no-img-element -- meet logos come from storage
+              <img src={logoUrl(info.logo_path)} alt="" className="h-14 w-14 rounded-full bg-white object-contain p-0.5 sm:h-16 sm:w-16" />
+            )}
+            {velocia && (
+              <Image src="/logo-agency.png" alt="Corporate Educational Agency, Thiruvalla" width={72} height={72} priority className="h-14 w-14 rounded-full bg-white p-0.5 sm:h-16 sm:w-16" />
+            )}
           </div>
-          <Image
-            src="/logo-agency.png"
-            alt="Corporate Educational Agency, Thiruvalla"
-            width={112}
-            height={112}
-            priority
-            className="h-20 w-20 rounded-full bg-white p-1 shadow-lg ring-4 ring-white/20 sm:h-28 sm:w-28"
-          />
+          {/* min width so on phones this drops below the logos instead of being squeezed into a sliver */}
+          <div className="min-w-[16rem] flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white/60">
+              {velocia ? "Archdiocese of Thiruvalla · Inter School Sports" : info?.organiser || "Live results"}
+            </p>
+            <h1 className="text-4xl font-bold uppercase leading-none sm:text-5xl">{info?.meet_name ?? ""}</h1>
+            <p className="mt-1 text-sm text-white/70">{[info?.venue, fmtDate(info?.meet_date)].filter(Boolean).join(" · ")}</p>
+          </div>
+          <div className="flex items-center gap-3 text-xs text-white/60">
+            <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-[0.2em] text-accent">
+              <span className="h-2 w-2 rounded-full bg-accent" /> Live
+            </span>
+            {updated && <span>Updated {updated.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>}
+          </div>
         </div>
-        <p className="relative mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-blue-100">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/90 px-2.5 py-0.5 font-bold uppercase tracking-wide text-white">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Live
-          </span>
-          {updated && <span>Updated {updated.toLocaleTimeString()}</span>}
-          <a href="/verify" className="underline hover:text-white">
-            Verify a certificate
-          </a>
-        </p>
+        {!!schedule.length && (
+          <div className="border-t border-white/10">
+            <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-4">
+              <nav className="flex gap-6" aria-label="Sections">
+                {(
+                  [
+                    ["schedule", "Schedule"],
+                    ["results", "Points & Results"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setTab(key)}
+                    aria-current={tab === key ? "page" : undefined}
+                    className={`border-b-[3px] py-3 text-sm font-semibold uppercase tracking-wide transition-colors ${
+                      tab === key ? "border-accent text-white" : "border-transparent text-white/60 hover:text-white"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <dl className="hidden gap-6 py-2 text-right sm:flex">
+                {[
+                  ["Events done", `${schedule.filter((s) => !s.is_break && s.done).length}/${schedule.filter((s) => !s.is_break).length}`],
+                  ["Medals", results.length],
+                  ["Schools", schools.length || "—"],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dd className="font-display text-2xl font-bold leading-none">{value}</dd>
+                    <dt className="text-[10px] uppercase tracking-[0.2em] text-white/50">{label}</dt>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        )}
       </header>
-      <main className="relative mx-auto -mt-9 max-w-6xl p-4">
-        {!!schedule.length && (
-          <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
-            {[
-              { label: "Events done", value: `${schedule.filter((s) => !s.is_break && s.done).length}/${schedule.filter((s) => !s.is_break).length}`, icon: "✅" },
-              { label: "Medals won", value: results.length, icon: "🏅" },
-              { label: "Schools", value: schools.length || "—", icon: "🏫" },
-            ].map((s) => (
-              <div key={s.label} className="rounded-xl bg-white px-3 py-3 text-center shadow-md">
-                <div className="text-xl font-extrabold text-[#123b68] sm:text-2xl">
-                  <span className="mr-1 text-base sm:text-lg" aria-hidden>
-                    {s.icon}
-                  </span>
-                  {s.value}
-                </div>
-                <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500 sm:text-xs">{s.label}</div>
-              </div>
-            ))}
-          </div>
-        )}
-        {!!schedule.length && (
-          <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-sm">
-            {(
-              [
-                ["schedule", "🕒 Schedule"],
-                ["results", "🏆 Points & Results"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setTab(key)}
-                className={`rounded-lg py-2.5 text-sm font-bold ${tab === key ? "bg-[#123b68] text-white" : "text-slate-600 hover:bg-slate-100"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+      <main className="mx-auto max-w-6xl px-4 py-6">
         {schedule.length > 0 && tab === "schedule" ? (
           (() => {
             const events = schedule.filter((s) => !s.is_break);
@@ -338,33 +354,32 @@ export default function LivePage() {
             return (
               <div className="mx-auto max-w-3xl space-y-3">
                 {next ? (
-                  <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3">
-                    <div className="text-xs font-semibold uppercase text-amber-800">Up next</div>
-                    <div className="text-lg font-bold">
-                      {next.event} — {next.category} <span className="text-sm font-semibold text-slate-600">({next.round})</span>
+                  <div className="border-l-4 border-accent bg-white px-4 py-3">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Up next{next.time_label && ` · ${next.time_label}`}</div>
+                    <div className="mt-1 font-display text-2xl font-bold uppercase leading-tight text-ink">
+                      {next.event} <span className="text-muted">· {next.category}</span>
                     </div>
-                    {next.time_label && <div className="text-sm text-slate-600">Scheduled {next.time_label}</div>}
+                    <div className="text-sm text-muted">{next.round}</div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border-2 border-green-300 bg-green-50 p-3 font-bold text-green-800">All events are completed.</div>
+                  <div className="border-l-4 border-emerald-600 bg-white px-4 py-3 font-semibold text-emerald-800">All events are completed.</div>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-sm text-muted">
                   <span>
-                    <span className="mr-1 inline-block h-3 w-3 rounded-sm bg-green-500 align-middle" /> {done} of {events.length} events done
+                    {done} of {events.length} events done · tap an event to see who is taking part
                   </span>
                   <label className="flex items-center gap-1.5">
-                    <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
+                    <input type="checkbox" className="accent-ink" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
                     Hide completed
                   </label>
                 </div>
-                <p className="text-xs text-slate-500">Tap an event to see who is taking part.</p>
                 <ScheduleList
                   items={hideDone ? schedule.filter((s) => !s.done) : schedule}
                   openId={openId}
                   onToggle={(i) => setOpenId(openId === i.id ? null : i.id)}
                   detail={(i) =>
                     info && !info.public_results ? (
-                      <p className="px-4 pb-3 text-sm text-slate-500">Start lists are not public yet.</p>
+                      <p className="px-4 pb-3 text-sm text-muted">Start lists are not public yet.</p>
                     ) : (
                       <EventPeople item={i} />
                     )
@@ -374,21 +389,21 @@ export default function LivePage() {
             );
           })()
         ) : info && !info.public_results ? (
-          <p className="rounded-xl bg-white p-8 text-center text-slate-600">Results are not public yet.</p>
+          <p className="rounded-md border border-line bg-white p-8 text-center text-muted">Results are not public yet.</p>
         ) : (
           <>
             <ViewChips groups={groups} view={view} onChange={setView} count={resultCount} />
 
             {view === "individual" ? (
               <>
-                <p className="mb-3 text-sm text-slate-600">
+                <p className="mb-3 text-sm text-muted">
                   Best girl and best boy in each age group from individual events (relays not included). Ties go to more golds, then
                   silvers, then bronzes; otherwise joint champions.
                 </p>
                 <div className="space-y-5">
                   {groups.map((g) => (
                     <section key={g.key}>
-                      <h2 className="mb-2 text-lg font-bold text-[#123b68]">{g.name}</h2>
+                      <h2 className="mb-2 text-2xl font-bold uppercase text-ink">{g.name}</h2>
                       <div className="grid gap-4 md:grid-cols-2">
                         {g.categories.map((c) => (
                           <ChampionCard key={c.id} category={c} scores={scores} top={4} />
@@ -407,9 +422,9 @@ export default function LivePage() {
                     ))}
                   </div>
                 )}
-                <section className="rounded-xl bg-white p-4 shadow-sm">
-                  <h2 className="text-lg font-bold">{selected ? `🏅 ${selected.name} — schools` : "🏆 Championship points"}</h2>
-                  <p className="mb-3 text-xs text-slate-500">
+                <section className="rounded-md border border-line bg-white p-4 sm:p-5">
+                  <h2 className="text-2xl font-bold uppercase text-ink">{selected ? `${selected.name} — schools` : "Championship points"}</h2>
+                  <p className="mb-3 text-xs text-muted">
                     {selected
                       ? `${selected.categories.map((c) => c.name).join(" + ")} added together.${
                           selected.counts_for_points ? "" : " Not added to the overall total."
@@ -426,6 +441,12 @@ export default function LivePage() {
           </>
         )}
       </main>
+      <footer className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 border-t border-line px-4 py-6 text-xs text-muted">
+        <span>{velocia ? "Corporate Educational Agency of the Catholic Archdiocese of Thiruvalla" : info?.organiser}</span>
+        <a href="/verify" className="font-semibold text-brand underline-offset-4 hover:underline">
+          Verify a certificate →
+        </a>
+      </footer>
     </div>
   );
 }

@@ -29,5 +29,8 @@ export async function getProfile(): Promise<Profile | null> {
   } = await sb.auth.getUser();
   if (!user) return null;
   const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
-  return (data as Profile | null) ?? null;
+  if (!data) return null;
+  // The superadmin acts as an admin inside the meet they have open; every role check in the app works unchanged.
+  const superadmin = data.role === "superadmin";
+  return { ...data, role: superadmin ? "admin" : data.role, superadmin } as Profile;
 }

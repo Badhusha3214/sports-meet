@@ -176,9 +176,9 @@ export default function RelaysPage() {
             )}
             {!!candidates.length && (
               <div>
-                <div className="mb-1 flex justify-between text-sm font-semibold text-slate-700">
+                <div className="mb-1 flex justify-between text-sm font-semibold text-ink">
                   <span>Runners</span>
-                  <span className={cx(picked.length >= RELAY_MIN ? "text-emerald-700" : "text-slate-500")}>
+                  <span className={cx(picked.length >= RELAY_MIN ? "text-emerald-700" : "text-muted")}>
                     {picked.length} selected ({RELAY_MIN}–{RELAY_MAX})
                   </span>
                 </div>
@@ -187,8 +187,8 @@ export default function RelaysPage() {
                     <label
                       key={a.id}
                       className={cx(
-                        "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-                        picked.includes(a.id) ? "border-blue-600 bg-blue-50" : "border-slate-200",
+                        "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm",
+                        picked.includes(a.id) ? "border-blue-600 bg-blue-50" : "border-line",
                         !picked.includes(a.id) && picked.length >= RELAY_MAX && "cursor-not-allowed opacity-50",
                       )}
                     >
@@ -233,11 +233,11 @@ export default function RelaysPage() {
                     <Td className="text-xs">
                       <div className="flex flex-wrap gap-1">
                         {runners.map((a) => (
-                          <span key={a.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5">
+                          <span key={a.id} className="inline-flex items-center gap-1 rounded-full bg-paper px-2 py-0.5">
                             <b>{a.bib ?? "—"}</b> {a.name}
                             {runners.length > RELAY_MIN && (
                               <button
-                                className="ml-0.5 text-slate-400 hover:text-red-600"
+                                className="ml-0.5 text-muted hover:text-red-600"
                                 title="Remove runner"
                                 onClick={() => removeRunner(t.id, a.id)}
                               >
@@ -247,7 +247,7 @@ export default function RelaysPage() {
                           </span>
                         ))}
                       </div>
-                      <div className={cx("mt-1", runners.length < RELAY_MIN ? "font-semibold text-red-600" : "text-slate-500")}>
+                      <div className={cx("mt-1", runners.length < RELAY_MIN ? "font-semibold text-red-600" : "text-muted")}>
                         {runners.length} runner(s){runners.length < RELAY_MIN && ` — needs at least ${RELAY_MIN}`}
                       </div>
                       {runners.length < RELAY_MAX && !!spare.length && (

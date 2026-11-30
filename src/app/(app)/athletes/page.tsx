@@ -42,7 +42,8 @@ function AthletesInner() {
         (a) =>
           (!schoolId || String(a.school_id) === schoolId) &&
           (!categoryId || String(a.category_id) === categoryId) &&
-          (!needle || `${a.name} ${a.bib ?? ""} ${schoolById.get(a.school_id)?.name}`.toLowerCase().includes(needle)),
+          (!needle ||
+            `${a.name} ${a.bib ?? ""} ${schoolById.get(a.school_id)?.name} ${a.class_name ?? ""}`.toLowerCase().includes(needle)),
       )
       .sort((a, b) => (a.bib ?? 1e9) - (b.bib ?? 1e9) || a.name.localeCompare(b.name));
   }, [snap.athletes, q, schoolId, categoryId, schoolById]);
@@ -68,6 +69,7 @@ function AthletesInner() {
     list.map((a) => [
       a.bib ?? "",
       a.name,
+      a.class_name ?? "",
       schoolById.get(a.school_id)?.name ?? "",
       fmtDate(a.dob),
       a.gender,
@@ -76,11 +78,11 @@ function AthletesInner() {
     ]);
 
   const exportExcel = () =>
-    downloadExcel("Athletes", [{ name: "Athletes", rows: [["Bib", "Name", "School", "DOB", "Gender", "Category", "Events"], ...rows()] }]);
+    downloadExcel("Athletes", [{ name: "Athletes", rows: [["Bib", "Name", "Class", "School", "DOB", "Gender", "Category", "Events"], ...rows()] }]);
 
   const exportPdf = () => {
     const bySchool = new Map<string, ReturnType<typeof rows>>();
-    rows().forEach((r) => bySchool.set(String(r[2]), [...(bySchool.get(String(r[2])) ?? []), r]));
+    rows().forEach((r) => bySchool.set(String(r[3]), [...(bySchool.get(String(r[3])) ?? []), r]));
     downloadTablePdf({
       filename: "Athletes",
       title: "Registered Athletes",
@@ -91,8 +93,8 @@ function AthletesInner() {
         .map(([school, rs], i) => ({
           heading: `${school} (${rs.length})`,
           newPage: i > 0,
-          head: ["Bib", "Name", "DOB", "Gender", "Category", "Events"],
-          body: rs.map((r) => [r[0], r[1], r[3], r[4], r[5], r[6]]),
+          head: ["Bib", "Name", "Class", "DOB", "Gender", "Category", "Events"],
+          body: rs.map((r) => [r[0], r[1], r[2], r[4], r[5], r[6], r[7]]),
         })),
     });
   };
@@ -154,17 +156,20 @@ function AthletesInner() {
           <>
             <Table head={["Photo", "Bib", "Name", "School", "DOB", "Category", "Events", ""]}>
               {visible.map((a) => (
-                <tr key={a.id} className="hover:bg-slate-50">
+                <tr key={a.id} className="hover:bg-paper">
                   <Td>
                     {a.photo_path && photos[a.photo_path] ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={photos[a.photo_path]} alt="" className="h-10 w-10 rounded-md object-cover" />
                     ) : (
-                      <div className="h-10 w-10 rounded-md bg-slate-100" />
+                      <div className="h-10 w-10 rounded-md bg-paper" />
                     )}
                   </Td>
                   <Td className="font-bold tabular-nums">{a.bib ?? "—"}</Td>
-                  <Td className="font-semibold">{a.name}</Td>
+                  <Td>
+                    <div className="font-semibold">{a.name}</div>
+                    {a.class_name && <div className="text-xs text-muted">{a.class_name}</div>}
+                  </Td>
                   <Td className="text-xs">{schoolById.get(a.school_id)?.name}</Td>
                   <Td className="whitespace-nowrap text-xs">{fmtDate(a.dob)}</Td>
                   <Td className="text-xs">{categoryById.get(a.category_id)?.name}</Td>
@@ -190,7 +195,7 @@ function AthletesInner() {
               ))}
             </Table>
             {list.length > visible.length && (
-              <p className="mt-2 text-center text-xs text-slate-500">
+              <p className="mt-2 text-center text-xs text-muted">
                 Showing first {visible.length} of {list.length}. Use search or filters to narrow down. Exports include all.
               </p>
             )}

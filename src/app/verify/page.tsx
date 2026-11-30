@@ -82,14 +82,14 @@ function VerifyInner() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <header className="bg-[#123b68] px-4 py-6 text-center text-white">
+    <div className="min-h-screen bg-paper">
+      <header className="bg-ink px-4 py-6 text-center text-white">
         <h1 className="text-2xl font-bold">Verify a Certificate</h1>
-        <p className="text-blue-100">Enter the certificate number printed at the bottom of the certificate.</p>
+        <p className="text-white/70">Enter the certificate number printed at the bottom of the certificate.</p>
       </header>
       <main className="mx-auto max-w-xl p-4">
         <form
-          className="flex gap-2 rounded-xl bg-white p-4 shadow-sm"
+          className="flex gap-2 rounded-md bg-white p-4"
           onSubmit={(e) => {
             e.preventDefault();
             void check(no);
@@ -107,53 +107,53 @@ function VerifyInner() {
           </Button>
         </form>
 
-        {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error && <p className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
         {result === null && (
-          <div className="mt-4 rounded-xl border-2 border-red-200 bg-white p-6 text-center">
+          <div className="mt-4 rounded-md border-2 border-red-200 bg-white p-6 text-center">
             <div className="text-3xl">✗</div>
             <p className="mt-1 font-semibold text-red-700">No certificate found with this number.</p>
-            <p className="mt-1 text-sm text-slate-500">Check the number and try again. Numbers look like W00042-00137-7F3A or P00137-1B2C.</p>
+            <p className="mt-1 text-sm text-muted">Check the number and try again. Numbers look like W00042-00137-7F3A or P00137-1B2C.</p>
           </div>
         )}
 
         {result && (
-          <div className="mt-4 rounded-xl border-2 border-emerald-300 bg-white p-6">
+          <div className="mt-4 rounded-md border-2 border-emerald-300 bg-white p-6">
             <div className="mb-3 flex items-center gap-2 text-emerald-700">
               <span className="text-2xl">✓</span>
               <span className="font-bold">Genuine certificate</span>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-slate-500">Certificate No.</dt>
+              <dt className="text-muted">Certificate No.</dt>
               <dd className="font-mono font-semibold">{result.number}</dd>
-              <dt className="text-slate-500">Name</dt>
+              <dt className="text-muted">Name</dt>
               <dd className="font-semibold">{result.name}</dd>
-              <dt className="text-slate-500">School</dt>
+              <dt className="text-muted">School</dt>
               <dd>{result.school}</dd>
-              <dt className="text-slate-500">Category</dt>
+              <dt className="text-muted">Category</dt>
               <dd>{result.category}</dd>
-              <dt className="text-slate-500">{result.kind === "merit" ? "Event" : "Events"}</dt>
+              <dt className="text-muted">{result.kind === "merit" ? "Event" : "Events"}</dt>
               <dd>{result.event}</dd>
               {result.kind === "merit" && result.position && (
                 <>
-                  <dt className="text-slate-500">Position</dt>
+                  <dt className="text-muted">Position</dt>
                   <dd className="font-bold text-amber-700">
                     {POSITION_WORD[result.position]}
-                    {result.performance && <span className="ml-2 font-normal text-slate-600">({result.performance})</span>}
+                    {result.performance && <span className="ml-2 font-normal text-muted">({result.performance})</span>}
                   </dd>
                 </>
               )}
-              <dt className="text-slate-500">Meet</dt>
+              <dt className="text-muted">Meet</dt>
               <dd>{[result.meet_name, result.venue, fmtDate(result.meet_date)].filter(Boolean).join(" • ")}</dd>
             </dl>
             <Button variant="success" className="mt-5 w-full" onClick={download}>
-              ⬇ Download certificate (PDF)
+              Download certificate (PDF)
             </Button>
           </div>
         )}
 
         <p className="mt-6 text-center text-sm">
-          <a href="/live" className="text-blue-700 hover:underline">
+          <a href="/live" className="text-brand hover:underline">
             View live results →
           </a>
         </p>

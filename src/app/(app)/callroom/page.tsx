@@ -159,8 +159,8 @@ export default function CallRoomPage() {
               setEventId(null);
             }}
             className={cx(
-              "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
-              c.id === catId ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white hover:border-blue-400",
+              "shrink-0 rounded-md border px-3.5 py-2 text-sm font-semibold",
+              c.id === catId ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/40",
             )}
           >
             {c.name}
@@ -176,12 +176,12 @@ export default function CallRoomPage() {
               key={e.id}
               onClick={() => setEventId(e.id)}
               className={cx(
-                "rounded-xl border-2 px-3 py-3 text-left",
-                e.id === event?.id ? "border-blue-700 bg-blue-50" : "border-slate-200 bg-white hover:border-blue-300",
+                "rounded-md border px-3 py-3 text-left",
+                e.id === event?.id ? "border-ink bg-brand-soft" : "border-line bg-white hover:border-ink/40",
               )}
             >
               <div className="font-bold">{e.name}</div>
-              <div className="text-xs text-slate-500">{done ? `${done} checked` : "Not started"}</div>
+              <div className="text-xs text-muted">{done ? `${done} checked` : "Not started"}</div>
             </button>
           );
         })}
@@ -228,20 +228,20 @@ export default function CallRoomPage() {
               const newHeat = r.heat != null && r.heat !== rows[i - 1]?.heat;
               return (
                 <div key={r.key}>
-                  {newHeat && <h2 className="mb-1 mt-4 text-sm font-bold uppercase tracking-wide text-slate-500">Heat {r.heat}</h2>}
+                  {newHeat && <h2 className="mb-1 mt-4 text-sm font-bold uppercase tracking-wide text-muted">Heat {r.heat}</h2>}
                   <div
                     className={cx(
-                      "flex flex-wrap items-center gap-3 rounded-xl border bg-white px-3 py-2",
+                      "flex flex-wrap items-center gap-3 rounded-md border bg-white px-3 py-2",
                       s === "present" && "border-emerald-400 bg-emerald-50",
-                      s === "absent" && "border-red-300 bg-red-50 text-slate-500",
-                      !s && "border-slate-200",
+                      s === "absent" && "border-red-300 bg-red-50 text-muted",
+                      !s && "border-line",
                     )}
                   >
-                    {r.lane != null && <span className="w-14 text-xs text-slate-500">Lane {r.lane}</span>}
+                    {r.lane != null && <span className="w-14 text-xs text-muted">Lane {r.lane}</span>}
                     <span className="w-20 text-lg font-bold">{r.bib || "—"}</span>
                     <span className="min-w-0 flex-1">
                       <span className="font-semibold">{r.name}</span>
-                      {r.school && <span className="block text-xs text-slate-500">{r.school}</span>}
+                      {r.school && <span className="block text-xs text-muted">{r.school}</span>}
                     </span>
                     <Button variant={s === "present" ? "success" : "outline"} disabled={busy} onClick={() => mark(r, "present")}>
                       ✓ Reported

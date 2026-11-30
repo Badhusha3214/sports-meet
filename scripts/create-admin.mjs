@@ -1,10 +1,12 @@
-// Creates (or promotes) an admin account.
-// Usage: npm run create-admin -- <email> <password> "<Full Name>"
+// Creates (or promotes) an admin account. Add --super for the superadmin, who creates meets and their admins.
+// Usage: npm run create-admin -- <email> <password> "<Full Name>" [--super]
 import { createClient } from "@supabase/supabase-js";
 
-const [email, password, fullName = ""] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const superadmin = args.includes("--super");
+const [email, password, fullName = ""] = args.filter((a) => a !== "--super");
 if (!email || !password) {
-  console.error('Usage: npm run create-admin -- <email> <password> "<Full Name>"');
+  console.error('Usage: npm run create-admin -- <email> <password> "<Full Name>" [--super]');
   process.exit(1);
 }
 
@@ -38,6 +40,12 @@ if (created.error) {
   userId = created.data.user.id;
 }
 
-const { error } = await sb.from("profiles").update({ role: "admin", full_name: fullName }).eq("id", userId);
+// A login needs a meet; keep the one it has, otherwise use the first meet.
+const { data: prof } = await sb.from("profiles").select("meet_id").eq("id", userId).maybeSingle();
+const { data: first } = await sb.from("settings").select("id").order("id").limit(1).maybeSingle();
+const meetId = prof?.meet_id ?? first?.id ?? null;
+
+const role = superadmin ? "superadmin" : "admin";
+const { error } = await sb.from("profiles").update({ role, full_name: fullName, meet_id: meetId }).eq("id", userId);
 if (error) throw error;
-console.log(`✓ ${email} is an admin.`);
+console.log(`✓ ${email} is ${superadmin ? "the superadmin (manages all meets)" : `an admin of meet #${meetId}`}.`);

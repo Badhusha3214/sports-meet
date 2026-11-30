@@ -22,6 +22,7 @@ interface Row {
   schoolText: string;
   schoolId: number | null;
   dob: string;
+  className: string;
   gender: string;
   category: Category | null;
   events: MeetEvent[];
@@ -72,7 +73,7 @@ function buildRelayGroups(rows: Row[]): RelayGroup[] {
 }
 
 export default function ImportPage() {
-  const { schools, categories, events, settings, schoolById, categoryById } = useMeet();
+  const { schools, categories, events, classes, settings, schoolById, categoryById } = useMeet();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState("");
@@ -89,17 +90,18 @@ export default function ImportPage() {
     const school = schools[0]?.name ?? "";
     const dob = sample ? fmtDate(sample.dob_from) : "01-01-2014";
     const evText = (withRelay: boolean) => [...sampleEvents.map((e) => e.name), ...(withRelay && relay ? [relay.name] : [])].join(", ");
+    const cls = classes[0]?.name ?? "Std 8 A";
     downloadExcel("Athlete_Import_Template", [
       {
         name: "Athletes",
         rows: [
-          ["Player Name", "School", "DOB", "Gender", "Category", "Events", "Relay Team"],
-          ["Sample Runner 1", school, dob, "Boys", sample?.name ?? "", evText(true), ""],
-          ["Sample Runner 2", school, dob, "Boys", sample?.name ?? "", evText(true), ""],
-          ["Sample Runner 3", school, dob, "Boys", sample?.name ?? "", relay?.name ?? "", ""],
-          ["Sample Runner 4", school, dob, "Boys", sample?.name ?? "", relay?.name ?? "", ""],
-          ["Sample Reserve 5", school, dob, "Boys", sample?.name ?? "", relay?.name ?? "", ""],
-          ["Sample Sprinter", school, dob, "Boys", sample?.name ?? "", evText(false), ""],
+          ["Player Name", "Class", "School", "DOB", "Gender", "Category", "Events", "Relay Team"],
+          ["Sample Runner 1", cls, school, dob, "Boys", sample?.name ?? "", evText(true), ""],
+          ["Sample Runner 2", cls, school, dob, "Boys", sample?.name ?? "", evText(true), ""],
+          ["Sample Runner 3", cls, school, dob, "Boys", sample?.name ?? "", relay?.name ?? "", ""],
+          ["Sample Runner 4", cls, school, dob, "Boys", sample?.name ?? "", relay?.name ?? "", ""],
+          ["Sample Reserve 5", cls, school, dob, "Boys", sample?.name ?? "", relay?.name ?? "", ""],
+          ["Sample Sprinter", cls, school, dob, "Boys", sample?.name ?? "", evText(false), ""],
         ],
       },
       { name: "Schools", rows: [["School (copy exactly)"], ...schools.map((s) => [s.name])] },
@@ -145,6 +147,9 @@ export default function ImportPage() {
       const parsed: Row[] = raw.map((r, i) => {
         const name = String(pick(r, ["Player Name", "Name", "Athlete Name", "Player", "Athlete"])).trim();
         const schoolText = String(pick(r, ["School", "School Name"])).trim();
+        const classText = String(pick(r, ["Class", "Std", "Standard", "Class & Division", "Division"])).trim().replace(/\s+/g, " ");
+        // Use the class list's spelling when it matches ("std 8 a" → "Std 8 A").
+        const className = classes.find((c) => c.name.toLowerCase() === classText.toLowerCase())?.name ?? classText;
         const dob = excelDate(pick(r, ["DOB", "Date of Birth", "Birth Date"]));
         const g = String(pick(r, ["Gender", "Sex"])).trim().toLowerCase();
         const gender = ["boys", "boy", "male", "m"].includes(g) ? "Boys" : ["girls", "girl", "female", "f"].includes(g) ? "Girls" : "";
@@ -189,7 +194,7 @@ export default function ImportPage() {
             errors.push(`DOB ${fmtDate(dob)} not eligible for ${category.name}`);
           if (!evs.length && !relays.length) errors.push("No valid events");
         }
-        return { row: i + 2, name, schoolText, schoolId, dob, gender, category, events: evs, relays, warnings, errors };
+        return { row: i + 2, name, className, schoolText, schoolId, dob, gender, category, events: evs, relays, warnings, errors };
       });
       setRows(parsed);
       setTeamStatus({});
@@ -227,7 +232,7 @@ export default function ImportPage() {
       idByKey.set(key, -1); // reserve, so a repeated row in the same file counts as a duplicate
       const { data, error } = await sb
         .from("athletes")
-        .insert({ name: r.name, school_id: r.schoolId, dob: r.dob, gender: r.gender, category_id: r.category!.id })
+        .insert({ name: r.name, class_name: r.className || null, school_id: r.schoolId, dob: r.dob, gender: r.gender, category_id: r.category!.id })
         .select("id")
         .single();
       if (error) {
@@ -344,9 +349,9 @@ export default function ImportPage() {
         actions={
           <>
             <Button variant="outline" onClick={template}>
-              ⬇ Download template
+              Download template
             </Button>
-            <Button onClick={() => fileRef.current?.click()}>📂 Choose Excel file</Button>
+            <Button onClick={() => fileRef.current?.click()}>Choose Excel file</Button>
             <input
               ref={fileRef}
               type="file"
@@ -362,7 +367,7 @@ export default function ImportPage() {
         }
       />
       <Note tone="blue">
-        Columns: <b>Player Name, School, DOB, Gender, Category, Events</b>, plus optional <b>Relay Team</b>. Separate several events with
+        Columns: <b>Player Name, School, DOB, Gender, Category, Events</b>, plus optional <b>Class</b> and <b>Relay Team</b>. Separate several events with
         commas. For a relay, list the relay event (e.g. <b>4×100m Relay</b>) for each of the team&apos;s {RELAY_MIN}–{RELAY_MAX} runners. Use{" "}
         <b>Relay Team</b> = 1, 2 only when a school has two teams in the same relay — team letters are given automatically. DOB may be an
         Excel date, <b>2014-05-12</b> or <b>12-05-2014</b>. If Category is blank it is chosen from gender and DOB. The template includes the
@@ -401,14 +406,14 @@ export default function ImportPage() {
               </Button>
             </div>
             {progress !== null && (
-              <div className="mb-3 h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className="mb-3 h-2 overflow-hidden rounded-full bg-paper">
                 <div className="h-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
               </div>
             )}
             <Table head={["Row", "Name", "School", "DOB", "Gender", "Category", "Events", "Relay", "Status"]}>
               {rows.map((r) => (
                 <tr key={r.row} className={r.errors.length ? "bg-red-50/60" : undefined}>
-                  <Td className="text-slate-500">{r.row}</Td>
+                  <Td className="text-muted">{r.row}</Td>
                   <Td className="font-medium">{r.name}</Td>
                   <Td className="text-xs">{r.schoolId ? schoolById.get(r.schoolId)?.name : r.schoolText}</Td>
                   <Td className="whitespace-nowrap text-xs">{fmtDate(r.dob)}</Td>
@@ -455,11 +460,11 @@ export default function ImportPage() {
                       </Td>
                       <Td className="text-xs">
                         {schoolById.get(g.schoolId)?.name}
-                        {multiGroup.has(`${g.schoolId}|${g.event.id}`) && <div className="text-slate-500">file team {g.group}</div>}
+                        {multiGroup.has(`${g.schoolId}|${g.event.id}`) && <div className="text-muted">file team {g.group}</div>}
                       </Td>
                       <Td className="text-xs">
                         {g.runners.map((r) => r.name).join(", ")}
-                        <div className="text-slate-500">{g.runners.length} runner(s)</div>
+                        <div className="text-muted">{g.runners.length} runner(s)</div>
                       </Td>
                       <Td className="text-xs">
                         {done ? (

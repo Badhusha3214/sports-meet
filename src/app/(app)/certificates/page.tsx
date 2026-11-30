@@ -103,7 +103,7 @@ export default function CertificatesPage() {
         description={
           <>
             Generated automatically from results — no typing needed. Template uses the meet name and signatories from{" "}
-            <Link href="/setup" className="text-blue-700 underline">
+            <Link href="/setup" className="text-brand underline">
               Meet Setup
             </Link>
             .
@@ -111,7 +111,7 @@ export default function CertificatesPage() {
         }
         actions={
           <Button variant="success" onClick={() => download(list, schoolId ? schools.find((s) => String(s.id) === schoolId)?.name ?? "" : "All")}>
-            📜 Download {list.length} as PDF
+            Download {list.length} as PDF
           </Button>
         }
       />
@@ -126,10 +126,10 @@ export default function CertificatesPage() {
             }}
             className={cx(
               "rounded-full px-4 py-2 text-sm font-semibold",
-              tab === t ? "bg-blue-700 text-white" : "border border-slate-300 bg-white",
+              tab === t ? "bg-ink text-white" : "border border-line bg-white",
             )}
           >
-            {t === "merit" ? `🏅 Winners (${meritCertificates(snap.results, snap, meet).length})` : `🎽 Participation (${participationCertificates(snap, meet).length})`}
+            {t === "merit" ? `Winners (${meritCertificates(snap.results, snap, meet).length})` : `Participation (${participationCertificates(snap, meet).length})`}
           </button>
         ))}
       </div>
@@ -163,21 +163,21 @@ export default function CertificatesPage() {
                   <tr
                     key={c.key}
                     onClick={() => setPreviewKey(c.key)}
-                    className={cx("cursor-pointer", preview?.key === c.key ? "bg-blue-50" : "hover:bg-slate-50")}
+                    className={cx("cursor-pointer", preview?.key === c.key ? "bg-blue-50" : "hover:bg-paper")}
                   >
                     <Td className="w-14 text-center">
-                      {c.position ? <Badge tone={c.position === 1 ? "amber" : "slate"}>{POSITION_LABEL[c.position]}</Badge> : "🎽"}
+                      {c.position ? <Badge tone={c.position === 1 ? "amber" : "slate"}>{POSITION_LABEL[c.position]}</Badge> : <Badge tone="slate">Participant</Badge>}
                     </Td>
                     <Td>
                       <div className="font-semibold">
                         {c.name} {isNew(c) && <Badge tone="green">NEW</Badge>}
                       </div>
-                      <div className="text-xs text-slate-500">{c.school}</div>
-                      {numbers[c.key] && <div className="font-mono text-[11px] text-slate-400">No. {numbers[c.key]}</div>}
+                      <div className="text-xs text-muted">{c.school}</div>
+                      {numbers[c.key] && <div className="font-mono text-[11px] text-muted">No. {numbers[c.key]}</div>}
                     </Td>
                     <Td>
                       <div className="line-clamp-2">{c.event}</div>
-                      <div className="text-xs text-slate-500">{c.category}</div>
+                      <div className="text-xs text-muted">{c.category}</div>
                     </Td>
                     <Td className="w-12">
                       <Button
@@ -188,7 +188,7 @@ export default function CertificatesPage() {
                           download([c], c.name);
                         }}
                       >
-                        ⬇
+                        PDF
                       </Button>
                     </Td>
                   </tr>
@@ -199,9 +199,9 @@ export default function CertificatesPage() {
         </Card>
 
         <Card className="xl:sticky xl:top-4 xl:self-start">
-          <h2 className="mb-2 font-bold">Preview {preview && <span className="font-normal text-slate-500">— {preview.name}</span>}</h2>
+          <h2 className="mb-2 font-bold">Preview {preview && <span className="font-normal text-muted">— {preview.name}</span>}</h2>
           {previewUrl ? (
-            <iframe title="Certificate preview" src={`${previewUrl}#toolbar=0&view=FitH`} className="aspect-[297/210] w-full rounded-lg border border-slate-200" />
+            <iframe title="Certificate preview" src={`${previewUrl}#toolbar=0&view=FitH`} className="aspect-[297/210] w-full rounded-md border border-line" />
           ) : (
             <Empty>Select a certificate to preview it.</Empty>
           )}

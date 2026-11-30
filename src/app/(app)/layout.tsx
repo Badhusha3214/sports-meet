@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const profile = await getProfile();
   if (!profile) redirect("/login?e=noprofile");
+  // A login whose meet was deleted has nothing left to open.
+  if (!profile.meet_id && !profile.superadmin) redirect("/login?e=nomeet");
   return (
     <MeetProvider profile={profile}>
       <Shell>{children}</Shell>

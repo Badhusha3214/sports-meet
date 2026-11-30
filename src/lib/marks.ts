@@ -73,10 +73,31 @@ export function centreLanes(lanes: number): number[] {
   return out;
 }
 
-/** Valid marks best-first (fastest time or longest distance); equal marks share a rank. */
+/** A field athlete's valid attempts, longest first: ["4.10", "X", "4.25"] → [4.25, 4.10]. */
+const bestFirst = (m: Mark) =>
+  (m.attempts ?? [])
+    .map(parseDistance)
+    .filter((d): d is number => d != null)
+    .sort((a, b) => b - a);
+
+/**
+ * Compares two marks, better first. Field events (higher is better) break a tie on the best mark
+ * with the second-best attempt, then the third, and so on. 0 means a genuine tie.
+ */
+function compareMarks(a: Mark, b: Mark, lowerIsBetter: boolean): number {
+  if (lowerIsBetter) return a.value! - b.value!;
+  if (a.value !== b.value) return b.value! - a.value!;
+  const x = bestFirst(a);
+  const y = bestFirst(b);
+  for (let i = 1; i < Math.max(x.length, y.length); i++) {
+    const d = (y[i] ?? -1) - (x[i] ?? -1);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/** Valid marks best-first (fastest time or longest distance); only genuine ties share a rank. */
 export function ranked(marks: Mark[], lowerIsBetter: boolean): { mark: Mark; rank: number }[] {
-  const valid = marks
-    .filter((m) => !m.status && m.value != null)
-    .sort((a, b) => (lowerIsBetter ? a.value! - b.value! : b.value! - a.value!));
-  return valid.map((m) => ({ mark: m, rank: valid.findIndex((x) => x.value === m.value) + 1 }));
+  const valid = marks.filter((m) => !m.status && m.value != null).sort((a, b) => compareMarks(a, b, lowerIsBetter));
+  return valid.map((m) => ({ mark: m, rank: valid.findIndex((x) => compareMarks(x, m, lowerIsBetter) === 0) + 1 }));
 }

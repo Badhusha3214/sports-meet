@@ -118,7 +118,7 @@ export default function BibsPage() {
               disabled={!shown.some((a) => a.bib)}
               onClick={() => bibCardsPdf(shown.filter((a) => a.bib), schoolName, categoryName, settings)}
             >
-              🖨 Bib cards (PDF)
+              Bib cards (PDF)
             </Button>
           </>
         }
@@ -127,7 +127,7 @@ export default function BibsPage() {
       <Card className="mb-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {finalized ? <Badge tone="green">FINALIZED</Badge> : <Badge tone="amber">Not finalized</Badge>}
-          <span className="text-sm text-slate-600">
+          <span className="text-sm text-muted">
             {athletes.length - missing} of {athletes.length} athletes have bibs{missing ? ` · ${missing} without` : ""}
           </span>
         </div>

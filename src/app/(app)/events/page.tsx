@@ -81,10 +81,10 @@ export default function StartListsPage() {
         actions={
           <>
             <Button variant="outline" onClick={() => excel(scope, "Start_Lists")} disabled={!scope.length}>
-              ⬇ All lists (Excel)
+              All lists (Excel)
             </Button>
             <Button variant="outline" onClick={() => pdf(scope, "Start_Lists")} disabled={!scope.length}>
-              ⬇ All lists (PDF)
+              All lists (PDF)
             </Button>
           </>
         }

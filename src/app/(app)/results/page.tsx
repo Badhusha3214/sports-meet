@@ -24,7 +24,7 @@ interface Competitor {
 const MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 const MEDAL_BTN: Record<number, string> = {
   1: "border-yellow-400 bg-yellow-50 text-yellow-900",
-  2: "border-slate-400 bg-slate-100 text-slate-800",
+  2: "border-slate-400 bg-paper text-ink",
   3: "border-orange-400 bg-orange-50 text-orange-900",
 };
 const MEDAL_ON: Record<number, string> = {
@@ -192,7 +192,7 @@ export default function PrizeEntryPage() {
         description="Pick the event, then tap the medal next to each winner. Certificates are ready the moment you save."
         actions={
           <>
-            <span className="self-center text-sm font-semibold text-slate-600">🖨 Winners list:</span>
+            <span className="self-center text-sm font-semibold text-muted">Winners list:</span>
             <ExportButtons onExcel={() => exportWinners(downloadWinnersExcel)} onPdf={() => exportWinners((r) => downloadWinnersPdf(r, settings))} />
           </>
         }
@@ -212,12 +212,12 @@ export default function PrizeEntryPage() {
                 setQ("");
               }}
               className={cx(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
-                c.id === catId ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white hover:border-blue-400",
+                "shrink-0 rounded-md border px-3.5 py-2 text-sm font-semibold",
+                c.id === catId ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/40",
               )}
             >
               {c.name}
-              <span className={cx("ml-2 text-xs", c.id === catId ? "text-blue-100" : "text-slate-400")}>
+              <span className={cx("ml-2 text-xs", c.id === catId ? "text-white/70" : "text-muted")}>
                 {done}/{evs.length}
               </span>
             </button>
@@ -237,12 +237,12 @@ export default function PrizeEntryPage() {
                 setQ("");
               }}
               className={cx(
-                "rounded-xl border-2 px-3 py-3 text-left",
-                e.id === event?.id ? "border-blue-700 bg-blue-50" : "border-slate-200 bg-white hover:border-blue-300",
+                "rounded-md border px-3 py-3 text-left",
+                e.id === event?.id ? "border-ink bg-brand-soft" : "border-line bg-white hover:border-ink/40",
               )}
             >
               <div className="font-bold">{e.name}</div>
-              <div className={cx("text-xs", n >= 3 ? "font-semibold text-emerald-700" : "text-slate-500")}>
+              <div className={cx("text-xs", n >= 3 ? "font-semibold text-emerald-700" : "text-muted")}>
                 {n >= 3 ? "✓ Done" : n ? `${n}/3 placed` : "Not started"}
               </div>
             </button>
@@ -258,7 +258,7 @@ export default function PrizeEntryPage() {
           <Card>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <h2 className="mr-auto text-lg font-bold">
-                {event.name} <span className="text-sm font-normal text-slate-500">· {competitors.length} competitors</span>
+                {event.name} <span className="text-sm font-normal text-muted">· {competitors.length} competitors</span>
               </h2>
               <input
                 className={cx(inputCls, "max-w-xs text-base")}
@@ -275,15 +275,15 @@ export default function PrizeEntryPage() {
                   : "No athletes entered in this event yet."}
               </Empty>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-line/70">
                 {filtered.map((c) => {
                   const r = resultOf(c);
                   return (
                     <div key={c.key} className={cx("flex flex-wrap items-center gap-3 py-2", r && "bg-emerald-50/50")}>
-                      <div className="w-20 shrink-0 text-center text-xl font-bold tabular-nums text-slate-800">{c.bib}</div>
+                      <div className="w-20 shrink-0 text-center text-xl font-bold tabular-nums text-ink">{c.bib}</div>
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-semibold">{c.name}</div>
-                        <div className="truncate text-xs text-slate-500">{c.school || c.detail}</div>
+                        <div className="truncate text-xs text-muted">{c.school || c.detail}</div>
                       </div>
                       <div className="flex gap-1.5">
                         {([1, 2, 3] as const).map((p) => (
@@ -293,7 +293,7 @@ export default function PrizeEntryPage() {
                             onClick={() => setPosition(c, p)}
                             aria-pressed={r?.position === p}
                             className={cx(
-                              "h-12 w-14 rounded-xl border-2 text-sm font-bold transition disabled:opacity-60",
+                              "h-12 w-14 rounded-md border-2 text-sm font-bold transition disabled:opacity-60",
                               r?.position === p ? MEDAL_ON[p] : cx(MEDAL_BTN[p], "opacity-70 hover:opacity-100"),
                             )}
                           >
@@ -305,7 +305,7 @@ export default function PrizeEntryPage() {
                     </div>
                   );
                 })}
-                {!filtered.length && <p className="py-6 text-center text-sm text-slate-500">No match for “{q}”.</p>}
+                {!filtered.length && <p className="py-6 text-center text-sm text-muted">No match for “{q}”.</p>}
               </div>
             )}
           </Card>
@@ -319,16 +319,16 @@ export default function PrizeEntryPage() {
                   const p = (i + 1) as 1 | 2 | 3;
                   const c = r && competitorOf(r);
                   return (
-                    <div key={p} className={cx("rounded-xl border-2 p-3", r ? MEDAL_BTN[p] : "border-dashed border-slate-200")}>
+                    <div key={p} className={cx("rounded-md border-2 p-3", r ? MEDAL_BTN[p] : "border-dashed border-line")}>
                       <div className="flex items-center gap-2">
                         <span className="text-2xl">{MEDAL[p]}</span>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate font-bold">{c ? c.name : <span className="text-slate-400">Not set</span>}</div>
+                          <div className="truncate font-bold">{c ? c.name : <span className="text-muted">Not set</span>}</div>
                           {c && <div className="truncate text-xs opacity-80">{c.school || `${c.bib}`}</div>}
                         </div>
                         {r && (
                           <Button size="sm" variant="outline" title="Download certificate" onClick={() => certificateFor([r], `${event.name}_${p}`)}>
-                            📜
+                            Certificate
                           </Button>
                         )}
                       </div>
@@ -352,7 +352,7 @@ export default function PrizeEntryPage() {
                 disabled={!eventResults.length}
                 onClick={() => certificateFor(eventResults.sort((a, b) => a.position - b.position), event.name)}
               >
-                📜 Download all certificates for this event
+                Download all certificates for this event
               </Button>
             </Card>
           </div>

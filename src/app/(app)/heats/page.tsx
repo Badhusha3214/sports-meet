@@ -36,7 +36,7 @@ interface Competitor {
 
 /** Small fixed-width inputs (the shared inputCls is full width). */
 const boxCls =
-  "shrink-0 rounded-md border border-slate-300 bg-white py-1.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+  "shrink-0 rounded-md border border-line bg-white py-1.5 text-sm text-ink outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
 
 /** Field events: attempts A–F; the best one counts. */
 const ATTEMPT_LABELS = ["A", "B", "C", "D", "E", "F"];
@@ -281,8 +281,8 @@ export default function HeatsPage() {
               setEventId(null);
             }}
             className={cx(
-              "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
-              c.id === catId ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white hover:border-blue-400",
+              "shrink-0 rounded-md border px-3.5 py-2 text-sm font-semibold",
+              c.id === catId ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/40",
             )}
           >
             {c.name}
@@ -299,12 +299,12 @@ export default function HeatsPage() {
               key={e.id}
               onClick={() => setEventId(e.id)}
               className={cx(
-                "rounded-xl border-2 px-3 py-3 text-left",
-                e.id === event?.id ? "border-blue-700 bg-blue-50" : "border-slate-200 bg-white hover:border-blue-300",
+                "rounded-md border px-3 py-3 text-left",
+                e.id === event?.id ? "border-ink bg-brand-soft" : "border-line bg-white hover:border-ink/40",
               )}
             >
               <div className="font-bold">{e.name}</div>
-              <div className="text-xs text-slate-500">{status}</div>
+              <div className="text-xs text-muted">{status}</div>
             </button>
           );
         })}
@@ -315,12 +315,12 @@ export default function HeatsPage() {
       ) : (
         <>
           {!isField && (
-            <div className="mb-4 grid max-w-sm grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1">
+            <div className="mb-4 grid max-w-sm grid-cols-2 gap-1 rounded-md bg-slate-200 p-1">
               {(["heat", "final"] as const).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRoundPick(r)}
-                  className={cx("rounded-lg py-2 text-sm font-bold", round === r ? "bg-white shadow" : "text-slate-600")}
+                  className={cx("rounded-md py-2 text-sm font-bold", round === r ? "bg-white shadow" : "text-muted")}
                 >
                   {r === "heat" ? "Heats" : "Final"}
                 </button>
@@ -330,31 +330,31 @@ export default function HeatsPage() {
 
           <Card className="mb-4">
             <div className="flex flex-wrap items-end gap-3">
-              <div className="text-sm text-slate-600">
+              <div className="text-sm text-muted">
                 <b>{competitors.length}</b> {event.kind === "relay" ? "teams" : "athletes"} entered
                 {!isField && roundMarks.length > 0 && ` · ${groups.length} ${round === "heat" ? "heat(s)" : "race(s)"}`}
               </div>
               {!isField && (
                 <label className="text-sm">
-                  <span className="block text-xs text-slate-500">Lanes</span>
+                  <span className="block text-xs text-muted">Lanes</span>
                   <input type="number" min={1} className={cx(boxCls, "w-20 px-2")} value={lanes} onChange={(e) => setLanes(e.target.value)} />
                 </label>
               )}
               {round === "heat" || isField ? (
                 <Button disabled={busy || !competitors.length} onClick={draw}>
-                  🎲 {roundMarks.length ? "Re-draw randomly" : isField ? "Draw order randomly" : "Draw heats randomly"}
+                  {roundMarks.length ? "Re-draw randomly" : isField ? "Draw order randomly" : "Draw heats randomly"}
                 </Button>
               ) : (
                 <>
                   <label className="text-sm">
-                    <span className="block text-xs text-slate-500">Best from heats</span>
+                    <span className="block text-xs text-muted">Best from heats</span>
                     <input type="number" min={1} className={cx(boxCls, "w-20 px-2")} value={qualify} onChange={(e) => setQualify(e.target.value)} />
                   </label>
                   <Button disabled={busy || !heatRound.length} onClick={finalFromHeats}>
                     ⬆ Make final from heats
                   </Button>
                   <Button variant="outline" disabled={busy || !competitors.length} onClick={draw}>
-                    🎲 Straight final (all, random lanes)
+                    Straight final (all, random lanes)
                   </Button>
                 </>
               )}
@@ -377,19 +377,19 @@ export default function HeatsPage() {
                     }
                   />
                   <Button variant="ghost" className="text-red-600" disabled={busy} onClick={clearRound}>
-                    🗑 Clear
+                    Clear
                   </Button>
                 </>
               )}
             </div>
             {!isField && round === "heat" && !roundMarks.length && competitors.length > 0 && (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-muted">
                 {competitors.length} in {laneCount} lanes → {heatSizes(competitors.length, laneCount).length} heat(s) of{" "}
                 {heatSizes(competitors.length, laneCount).join(", ")}.
               </p>
             )}
             {round === "final" && !isField && !roundMarks.length && (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-muted">
                 The best {qualifyCount} times from all heats go to the final, fastest in the centre lanes. Small events can skip heats with a
                 straight final.
               </p>
@@ -402,7 +402,7 @@ export default function HeatsPage() {
             <>
               <Note tone="blue">
                 {isField
-                  ? "Type each attempt (e.g. 4.25, X = foul, - = pass); the best counts. "
+                  ? "Type each attempt (e.g. 4.25, X = foul, - = pass); the best counts, and a tie goes to the better second-best attempt. "
                   : "Type the time (e.g. 12.45 or 1:05.32) and press Enter. "}
                 Lane{isField ? " (order)" : " and heat"} can be changed by editing the number.
               </Note>
@@ -425,7 +425,7 @@ export default function HeatsPage() {
                           return (
                             <tr
                               key={m.id}
-                              className={cx(m.status && "bg-slate-50 text-slate-400", round === "final" && !!rank && rank <= 3 && "bg-yellow-50")}
+                              className={cx(m.status && "bg-paper text-muted", round === "final" && !!rank && rank <= 3 && "bg-yellow-50")}
                             >
                               <Td>
                                 <input
@@ -439,9 +439,9 @@ export default function HeatsPage() {
                               </Td>
                               <Td>
                                 <div className="font-semibold">
-                                  <span className="mr-1 text-slate-500">{c?.bib}</span> {c?.name ?? "?"}
+                                  <span className="mr-1 text-muted">{c?.bib}</span> {c?.name ?? "?"}
                                 </div>
-                                {c?.school && <div className="text-xs text-slate-500">{c.school}</div>}
+                                {c?.school && <div className="text-xs text-muted">{c.school}</div>}
                                 {called.get(keyOf(m)) === "present" && <Badge tone="green">Reported</Badge>}
                                 {called.get(keyOf(m)) === "absent" && <Badge tone="red">Absent (call room)</Badge>}
                               </Td>
@@ -490,7 +490,7 @@ export default function HeatsPage() {
                               <Td className="whitespace-nowrap font-bold">
                                 {round === "heat" ? (
                                   <>
-                                    {inHeat.get(m.id) ?? "—"} <span className="text-xs font-normal text-slate-400">/ {rank ?? "—"}</span>{" "}
+                                    {inHeat.get(m.id) ?? "—"} <span className="text-xs font-normal text-muted">/ {rank ?? "—"}</span>{" "}
                                     {m.qualified && <Badge tone="green">Q</Badge>}
                                   </>
                                 ) : (
@@ -523,23 +523,23 @@ export default function HeatsPage() {
                   <h2 className="text-lg font-bold">{round === "heat" ? "All heats — ranking" : "Final ranking"}</h2>
                   {round === "final" && (
                     <Button variant="success" disabled={busy || !overall.length} onClick={publish}>
-                      🏅 Save top 3 to Prize Entry
+                      Save top 3 to Prize Entry
                     </Button>
                   )}
                 </div>
                 {!overall.length ? (
                   <Empty>No marks entered yet.</Empty>
                 ) : (
-                  <ol className="divide-y divide-slate-100">
+                  <ol className="divide-y divide-line/70">
                     {overall.map(({ mark: m, rank }, i) => {
                       const c = compByKey.get(keyOf(m));
                       const cut = round === "heat" && i === qualifyCount - 1 && i < overall.length - 1;
                       return (
                         <li key={m.id} className={cx("flex items-center gap-3 py-1.5 text-sm", cut && "border-b-2 border-dashed border-amber-400")}>
-                          <span className="w-8 text-right font-bold text-slate-500">{rank}</span>
+                          <span className="w-8 text-right font-bold text-muted">{rank}</span>
                           <span className="flex-1">
-                            <b>{c?.name}</b> <span className="text-xs text-slate-500">{c?.school}</span>
-                            {round === "heat" && <span className="ml-2 text-xs text-slate-400">Heat {m.heat}</span>}
+                            <b>{c?.name}</b> <span className="text-xs text-muted">{c?.school}</span>
+                            {round === "heat" && <span className="ml-2 text-xs text-muted">Heat {m.heat}</span>}
                           </span>
                           <span className="font-bold">{m.mark}</span>
                         </li>
@@ -548,7 +548,7 @@ export default function HeatsPage() {
                   </ol>
                 )}
                 {round === "heat" && overall.length > 0 && (
-                  <p className="mt-2 text-xs text-slate-500">Dashed line = cut for the final (best {qualifyCount}). Open the Final tab to make the final.</p>
+                  <p className="mt-2 text-xs text-muted">Dashed line = cut for the final (best {qualifyCount}). Open the Final tab to make the final.</p>
                 )}
               </Card>
             </>

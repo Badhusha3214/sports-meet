@@ -97,49 +97,48 @@ export function championsOf(scores: AthleteScore[], categoryId: number) {
 export function ChampionCard({ category, scores, top }: { category: CategoryLike; scores: AthleteScore[]; top: number }) {
   const { ranked, champions } = championsOf(scores, category.id);
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-md border border-line bg-white p-4">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="font-bold">{category.name}</h3>
-        <span className="text-xs text-slate-500">Individual champion</span>
+        <span className="text-xs text-muted">Individual champion</span>
       </div>
       {!champions.length ? (
-        <p className="text-sm text-slate-500">No individual results yet.</p>
+        <p className="text-sm text-muted">No individual results yet.</p>
       ) : (
         <>
           {champions.map((s) => (
-            <div key={s.athleteId} className="mb-2 rounded-lg border-2 border-yellow-300 bg-yellow-50 p-3">
+            <div key={s.athleteId} className="mb-2 border-l-4 border-accent bg-accent-soft/50 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">🏃</span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-bold">
-                    {s.name} {champions.length > 1 && <span className="text-xs font-normal text-amber-700">(joint)</span>}
+                  <div className="truncate font-bold text-ink">
+                    {s.name} {champions.length > 1 && <span className="text-xs font-normal text-muted">(joint)</span>}
                   </div>
-                  <div className="truncate text-xs text-slate-600">
+                  <div className="truncate text-xs text-muted">
                     {s.bib ? `Bib ${s.bib} · ` : ""}
                     {s.school}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xl font-bold text-blue-800">{s.points}</div>
-                  <div className="text-[11px] text-slate-500">
-                    🥇{s.gold} 🥈{s.silver} 🥉{s.bronze}
+                  <div className="font-display text-2xl font-bold leading-none text-ink">{s.points}</div>
+                  <div className="mt-0.5 text-[11px] text-muted">
+                    G {s.gold} · S {s.silver} · B {s.bronze}
                   </div>
                 </div>
               </div>
-              <div className="mt-1 text-xs text-slate-600">{s.wins.join(" · ")}</div>
+              <div className="mt-1 text-xs text-muted">{s.wins.join(" · ")}</div>
             </div>
           ))}
           {ranked.length > champions.length && (
             <table className="w-full text-xs">
               <tbody>
                 {ranked.slice(champions.length, top).map((s) => (
-                  <tr key={s.athleteId} className="border-t border-slate-100">
+                  <tr key={s.athleteId} className="border-t border-line/70">
                     <td className="py-1.5 pr-2 font-medium">{s.name}</td>
-                    <td className="truncate pr-2 text-slate-500">{s.school}</td>
-                    <td className="whitespace-nowrap pr-2 text-slate-500">
-                      🥇{s.gold} 🥈{s.silver} 🥉{s.bronze}
+                    <td className="truncate pr-2 text-muted">{s.school}</td>
+                    <td className="whitespace-nowrap pr-2 text-muted">
+                      {s.gold}-{s.silver}-{s.bronze}
                     </td>
-                    <td className="text-right font-bold text-blue-800">{s.points}</td>
+                    <td className="text-right font-bold text-ink">{s.points}</td>
                   </tr>
                 ))}
               </tbody>
@@ -167,22 +166,22 @@ export function ViewChips({
 }) {
   const chip = (active: boolean, muted = false) =>
     cx(
-      "rounded-full px-4 py-2 text-sm font-semibold",
-      active ? "bg-blue-700 text-white" : "border border-slate-300 bg-white hover:border-blue-400",
-      muted && !active && "text-slate-500",
+      "rounded-md border px-3.5 py-2 text-sm font-semibold",
+      active ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/40",
+      muted && !active && "text-muted",
     );
   return (
     <div className="mb-4 flex flex-wrap gap-2">
       <button onClick={() => onChange("overall")} className={cx(chip(view === "overall"), "font-bold")}>
-        🏆 Overall
+        Overall
       </button>
       <button onClick={() => onChange("individual")} className={cx(chip(view === "individual"), "font-bold")}>
-        🏃 Individual Champions
+        Individual Champions
       </button>
       {groups.map((g) => (
         <button key={g.key} onClick={() => onChange(g.key)} className={chip(view === g.key, !g.counts_for_points)}>
           {g.name}
-          {count && <span className={cx("ml-1.5 text-xs", view === g.key ? "text-blue-100" : "text-slate-400")}>{count(g)}</span>}
+          {count && <span className={cx("ml-1.5 text-xs", view === g.key ? "text-white/70" : "text-muted")}>{count(g)}</span>}
         </button>
       ))}
     </div>
@@ -192,27 +191,33 @@ export function ViewChips({
 /** School ranking table. */
 export function StandingTable({ standings }: { standings: Standing[] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
+    <div className="overflow-x-auto rounded-md border border-line bg-white">
       <table className="w-full text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+        <thead className="border-b border-line bg-paper text-[11px] uppercase tracking-wider text-muted">
           <tr>
             <th className="px-3 py-2">Rank</th>
             <th className="px-3 py-2">School</th>
-            <th className="px-3 py-2 text-center">🥇</th>
-            <th className="px-3 py-2 text-center">🥈</th>
-            <th className="px-3 py-2 text-center">🥉</th>
+            {/* On phones the medal counts sit under the school name so Points stays on screen. */}
+            <th className="hidden px-3 py-2 text-center sm:table-cell">Gold</th>
+            <th className="hidden px-3 py-2 text-center sm:table-cell">Silver</th>
+            <th className="hidden px-3 py-2 text-center sm:table-cell">Bronze</th>
             <th className="px-3 py-2 text-right">Points</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line/70">
           {standings.map((s, i) => (
-            <tr key={s.schoolId} className={i === 0 && s.points > 0 ? "bg-yellow-50" : undefined}>
-              <td className="px-3 py-2 font-bold text-slate-500">{s.points > 0 && i === 0 ? "🥇" : i + 1}</td>
-              <td className="px-3 py-2 font-semibold">{s.school}</td>
-              <td className="px-3 py-2 text-center">{s.gold}</td>
-              <td className="px-3 py-2 text-center">{s.silver}</td>
-              <td className="px-3 py-2 text-center">{s.bronze}</td>
-              <td className="px-3 py-2 text-right text-lg font-bold text-blue-800">{s.points}</td>
+            <tr key={s.schoolId} className={cx("border-l-[3px]", i === 0 && s.points > 0 ? "border-accent bg-accent-soft/40" : "border-transparent")}>
+              <td className="px-3 py-2 font-display text-lg font-bold text-muted">{i + 1}</td>
+              <td className="px-3 py-2 font-semibold text-ink">
+                {s.school}
+                <div className="mt-0.5 text-xs font-normal text-muted sm:hidden">
+                  Gold {s.gold} · Silver {s.silver} · Bronze {s.bronze}
+                </div>
+              </td>
+              <td className="hidden px-3 py-2 text-center sm:table-cell">{s.gold}</td>
+              <td className="hidden px-3 py-2 text-center sm:table-cell">{s.silver}</td>
+              <td className="hidden px-3 py-2 text-center sm:table-cell">{s.bronze}</td>
+              <td className="px-3 py-2 text-right font-display text-xl font-bold text-ink">{s.points}</td>
             </tr>
           ))}
         </tbody>

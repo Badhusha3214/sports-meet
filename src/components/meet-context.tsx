@@ -2,11 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase/client";
-import type { Category, MeetEvent, Profile, School, Settings } from "@/lib/types";
+import type { Category, ClassRow, MeetEvent, Profile, School, Settings } from "@/lib/types";
 
 interface MeetData {
   profile: Profile;
   isAdmin: boolean;
+  /** Creates meets and their admins (Superadmin page). */
+  isSuperadmin: boolean;
+  classes: ClassRow[];
   /** Admin or data entry: may change registrations, relays and prizes. */
   canEnter: boolean;
   settings: Settings | null;
@@ -28,20 +31,24 @@ export function MeetProvider({ profile, children }: { profile: Profile; children
   const [schools, setSchools] = useState<School[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [events, setEvents] = useState<MeetEvent[]>([]);
+  const [classes, setClasses] = useState<ClassRow[]>([]);
   const [ready, setReady] = useState(false);
 
   const reload = useCallback(async () => {
     const sb = supabase();
-    const [s, sc, c, e] = await Promise.all([
-      sb.from("settings").select("*").eq("id", 1).single(),
+    // Everything below is limited to the user's own meet by the database (row-level security).
+    const [s, sc, c, e, cl] = await Promise.all([
+      sb.from("settings").select("*").eq("id", profile.meet_id ?? -1).maybeSingle(),
       sb.from("schools").select("*").order("name"),
       sb.from("categories").select("*").order("sort_order").order("name"),
       sb.from("events").select("*").order("sort_order").order("name"),
+      sb.from("classes").select("*").order("sort_order").order("name"),
     ]);
     const cats = (c.data as Category[]) ?? [];
     const catOrder = new Map(cats.map((x, i) => [x.id, i]));
     setSettings((s.data as Settings) ?? null);
     setSchools((sc.data as School[]) ?? []);
+    setClasses((cl.data as ClassRow[]) ?? []);
     setCategories(cats);
     // Events grouped by category order, then their own order within the category.
     setEvents(
@@ -50,7 +57,7 @@ export function MeetProvider({ profile, children }: { profile: Profile; children
       ),
     );
     setReady(true);
-  }, []);
+  }, [profile.meet_id]);
 
   useEffect(() => {
     void reload();
@@ -60,18 +67,20 @@ export function MeetProvider({ profile, children }: { profile: Profile; children
     () => ({
       profile,
       isAdmin: profile.role === "admin",
+      isSuperadmin: profile.superadmin,
       canEnter: profile.role === "admin" || profile.role === "entry",
       settings,
       schools,
       categories,
       events,
+      classes,
       schoolById: new Map(schools.map((x) => [x.id, x])),
       categoryById: new Map(categories.map((x) => [x.id, x])),
       eventById: new Map(events.map((x) => [x.id, x])),
       ready,
       reload,
     }),
-    [profile, settings, schools, categories, events, ready, reload],
+    [profile, settings, schools, categories, events, classes, ready, reload],
   );
 
   return <MeetContext.Provider value={value}>{children}</MeetContext.Provider>;

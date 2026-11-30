@@ -34,15 +34,21 @@ export function AthleteForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { schools, categories, events } = useMeet();
+  const { schools, categories, events, classes, settings } = useMeet();
   const toast = useToast();
   const [name, setName] = useState("");
+  const [className, setClassName] = useState("");
   const [schoolId, setSchoolId] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
   const [dob, setDob] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [fileKey, setFileKey] = useState(0);
+  const clearPhoto = () => {
+    setPhoto(null);
+    setFileKey((k) => k + 1);
+  };
   const [saving, setSaving] = useState(false);
 
   // Reset only when the dialog opens or switches athlete, not on every live data refresh.
@@ -51,14 +57,23 @@ export function AthleteForm({
   useEffect(() => {
     if (!open) return;
     setName(athlete?.name ?? "");
+    setClassName(athlete?.class_name ?? "");
     setSchoolId(athlete ? String(athlete.school_id) : "");
     setGender(athlete?.gender ?? "");
     setDob(athlete?.dob ?? "");
     setCategoryId(athlete ? String(athlete.category_id) : "");
     setSelected(initialEvents.current);
-    setPhoto(null);
+    clearPhoto();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, athlete?.id]);
+
+  const [preview, setPreview] = useState("");
+  useEffect(() => {
+    if (!photo) return setPreview("");
+    const u = URL.createObjectURL(photo);
+    setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [photo]);
 
   const eligible = useMemo(() => eligibleCategories(categories, gender, dob), [categories, gender, dob]);
 
@@ -78,6 +93,12 @@ export function AthleteForm({
   const categoryEvents = events.filter((e) => String(e.category_id) === categoryId && e.kind !== "relay");
   const hasRelay = events.some((e) => String(e.category_id) === categoryId && e.kind === "relay");
 
+  /** Tidies spacing and uses the class list's spelling when it matches ("std 8 a" → "Std 8 A"). */
+  const canonicalClass = (v: string) => {
+    const t = v.trim().replace(/\s+/g, " ");
+    return classes.find((c) => c.name.toLowerCase() === t.toLowerCase())?.name ?? t;
+  };
+
   const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const save = async (e: React.FormEvent) => {
@@ -88,6 +109,7 @@ export function AthleteForm({
     try {
       const row = {
         name: name.trim(),
+        class_name: canonicalClass(className) || null,
         school_id: Number(schoolId),
         gender: gender as Gender,
         dob,
@@ -119,7 +141,8 @@ export function AthleteForm({
 
       if (photo) {
         const blob = await resizeImage(photo);
-        const path = `athletes/${id}-${Date.now()}.jpg`;
+        // Photos sit in the meet's own folder; storage only lets staff of that meet write there.
+        const path = `${settings?.id}/${id}-${Date.now()}.jpg`;
         const up = await sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg" });
         if (up.error) throw up.error;
         if (athlete?.photo_path) await sb.storage.from("photos").remove([athlete.photo_path]);
@@ -136,7 +159,7 @@ export function AthleteForm({
         setDob("");
         setCategoryId("");
         setSelected([]);
-        setPhoto(null);
+        clearPhoto();
       }
     } catch (err) {
       toast.error(err);
@@ -204,31 +227,53 @@ export function AthleteForm({
               ))}
             </select>
           </Field>
-          <Field label="Photo (optional)">
+          <Field label="Class" hint={classes.length ? "Pick from the list or type one." : "Add the class list in Meet Setup → Classes."}>
             <input
-              type="file"
-              accept="image/*"
               className={inputCls}
-              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              list="athlete-classes"
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              placeholder="e.g. Std 8 A"
             />
+            <datalist id="athlete-classes">
+              {classes.map((c) => (
+                <option key={c.id} value={c.name} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="Photo (optional)">
+            <div className="flex items-center gap-3">
+              {preview && (
+                // eslint-disable-next-line @next/next/no-img-element -- local preview of the picked file
+                <img src={preview} alt="" className="h-12 w-12 shrink-0 rounded-md border border-line object-cover" />
+              )}
+              <input
+                // Remount when the photo is cleared, so the picker doesn't keep showing the last file.
+                key={fileKey}
+                type="file"
+                accept="image/*"
+                className={inputCls}
+                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              />
+            </div>
           </Field>
         </div>
 
         {categoryId && (
           <div>
-            <div className="mb-2 text-sm font-semibold text-slate-700">Events</div>
+            <div className="mb-2 text-sm font-semibold text-ink">Events</div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {categoryEvents.map((ev) => (
                 <label
                   key={ev.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50"
+                  className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-3 py-2 text-sm has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50"
                 >
                   <input type="checkbox" checked={selected.includes(ev.id)} onChange={() => toggle(ev.id)} />
                   {ev.name}
                 </label>
               ))}
             </div>
-            {hasRelay && <p className="mt-2 text-xs text-slate-500">Relays are set up as teams on the Relay Teams page.</p>}
+            {hasRelay && <p className="mt-2 text-xs text-muted">Relays are set up as teams on the Relay Teams page.</p>}
           </div>
         )}
 
@@ -236,7 +281,7 @@ export function AthleteForm({
           <Note>Changing category removes this athlete&apos;s old events, relay places and their results.</Note>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>

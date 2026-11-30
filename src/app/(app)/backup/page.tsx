@@ -30,6 +30,7 @@ export default function BackupPage() {
         schools,
         categories,
         events,
+        classes: meet.classes,
         athletes: snap.athletes,
         entries: snap.entries,
         relay_teams: snap.teams,
@@ -59,8 +60,8 @@ export default function BackupPage() {
         {
           name: "Athletes",
           rows: [
-            ["Bib", "Name", "School", "DOB", "Gender", "Category"],
-            ...snap.athletes.map((a) => [a.bib, a.name, schoolById.get(a.school_id)?.name, fmtDate(a.dob), a.gender, categoryById.get(a.category_id)?.name]),
+            ["Bib", "Name", "Class", "School", "DOB", "Gender", "Category"],
+            ...snap.athletes.map((a) => [a.bib, a.name, a.class_name, schoolById.get(a.school_id)?.name, fmtDate(a.dob), a.gender, categoryById.get(a.category_id)?.name]),
           ],
         },
         {
@@ -135,20 +136,20 @@ export default function BackupPage() {
       <PageHeader title="Backup & Restore" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-1 text-lg font-bold">💾 Backup</h2>
-          <p className="mb-4 text-sm text-slate-600">
+          <h2 className="mb-1 text-lg font-bold">Backup</h2>
+          <p className="mb-4 text-sm text-muted">
             Download a complete copy of the meet (settings, schools, categories, events, athletes, entries, relays, results). Do this
             before and after each meet day.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="success" onClick={backupJson} disabled={busy}>
-              ⬇ Download backup file (.json)
+              Download backup file (.json)
             </Button>
             <Button variant="outline" onClick={fullExcel} disabled={busy}>
-              ⬇ Full data export (Excel)
+              Full data export (Excel)
             </Button>
           </div>
-          <p className="mt-3 text-xs text-slate-500">Athlete photos are stored separately and are not inside the backup file.</p>
+          <p className="mt-3 text-xs text-muted">Athlete photos are stored separately and are not inside the backup file.</p>
         </Card>
         <Card>
           <h2 className="mb-1 text-lg font-bold">♻️ Restore</h2>
