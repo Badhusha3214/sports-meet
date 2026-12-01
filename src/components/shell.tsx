@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useMeet } from "@/components/meet-context";
-import { logoUrl, rememberMeet } from "@/lib/logo";
+import { logoUrl } from "@/lib/logo";
 import { supabase } from "@/lib/supabase/client";
 import { roleLabel, type Role } from "@/lib/types";
 import { cx } from "@/lib/util";
@@ -50,10 +50,6 @@ export function Shell({ children }: { children: ReactNode }) {
     router.replace(settings?.slug ? `/login?m=${settings.slug}` : "/login");
     router.refresh();
   };
-
-  // The login page shows the name and logo of the meet last used on this device.
-  useEffect(() => rememberMeet(settings?.slug), [settings?.slug]);
-
   // A superadmin with no meet open only has the meets list.
   const noMeet = profile.superadmin && !profile.meet_id;
   const can = (n: (typeof NAV)[number]) =>

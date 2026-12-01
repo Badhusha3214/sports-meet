@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { lastMeet, logoUrl, rememberMeet } from "@/lib/logo";
+import { logoUrl } from "@/lib/logo";
 import { fmtDate } from "@/lib/util";
 
 interface MeetInfo {
@@ -36,9 +37,17 @@ function LoginForm({ slug }: { slug?: string }) {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await supabase().auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
     setBusy(false);
-    if (error) return setError(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
+    if (error)
+      return setError(
+        error.message === "Invalid login credentials"
+          ? "Wrong email or password."
+          : error.message,
+      );
     // A full load (not router.replace + refresh) so the app starts fresh with the new login and can send
     // station logins on to their own page without the refresh cancelling that redirect.
     window.location.replace("/");
@@ -47,12 +56,18 @@ function LoginForm({ slug }: { slug?: string }) {
   return (
     <form onSubmit={submit} className="w-full space-y-5">
       <div>
-        <h2 className="text-3xl font-bold uppercase leading-none text-ink">Officials sign in</h2>
-        <p className="mt-2 text-sm text-muted">For entries, heats, results and certificates.</p>
+        <h2 className="text-3xl font-bold uppercase leading-none text-ink">
+          Officials sign in
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          For entries, heats, results and certificates.
+        </p>
       </div>
 
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold text-ink">Email</span>
+        <span className="mb-1.5 block text-sm font-semibold text-ink">
+          Email
+        </span>
         <input
           type="email"
           autoComplete="username"
@@ -87,7 +102,10 @@ function LoginForm({ slug }: { slug?: string }) {
       </label>
 
       {error && (
-        <p role="alert" className="border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p
+          role="alert"
+          className="border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800"
+        >
           {error}
         </p>
       )}
@@ -101,10 +119,16 @@ function LoginForm({ slug }: { slug?: string }) {
       </button>
 
       <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-4 text-sm">
-        <a href={slug ? `/live?m=${slug}` : "/live"} className="font-semibold text-brand underline-offset-4 hover:underline">
+        <a
+          href={slug ? `/live?m=${slug}` : "/live"}
+          className="font-semibold text-brand underline-offset-4 hover:underline"
+        >
           Live schedule &amp; results →
         </a>
-        <a href="/verify" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <a
+          href="/verify"
+          className="font-semibold text-brand underline-offset-4 hover:underline"
+        >
           Verify a certificate →
         </a>
       </p>
@@ -112,24 +136,47 @@ function LoginForm({ slug }: { slug?: string }) {
   );
 }
 
+function HeatlinePanel() {
+  return (
+    <>
+      <Image
+        src="/logo-heatline.png"
+        alt="Heatline — Sports Meet System"
+        width={112}
+        height={112}
+        priority
+        className="h-24 w-24 rounded-full bg-white sm:h-28 sm:w-28"
+      />
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-white/60">
+          Sports Meet System
+        </p>
+        <h1 className="mt-3 text-6xl font-bold uppercase leading-[0.9] sm:text-7xl lg:text-8xl">
+          Heatline
+        </h1>
+        <div className="mt-6 h-1 w-16 bg-accent" />
+      </div>
+    </>
+  );
+}
+
 export default function LoginPage() {
-  const [info, setInfo] = useState<MeetInfo | null>(null);
+  // undefined = still deciding; null = plain /login (Heatline); otherwise the meet from /login?m=<meet address>.
+  const [info, setInfo] = useState<MeetInfo | null | undefined>(undefined);
 
   useEffect(() => {
-    // Which meet to show: /login?m=<meet address>, else the meet last used on this device, else the first meet.
-    const fromLink = new URLSearchParams(window.location.search).get("m")?.trim() || null;
+    const slug =
+      new URLSearchParams(window.location.search).get("m")?.trim() || null;
+    if (!slug) {
+      document.title = "Sign in · Heatline";
+      return setInfo(null);
+    }
     const load = async () => {
-      const sb = supabase();
-      let rows: MeetInfo[] = [];
-      for (const slug of [fromLink, lastMeet()]) {
-        if (!slug) continue;
-        rows = ((await sb.rpc("public_meet_info", { p_slug: slug })).data as MeetInfo[] | null) ?? [];
-        if (rows.length) break;
-      }
-      if (!rows.length) rows = ((await sb.rpc("public_meet_info")).data as MeetInfo[] | null) ?? [];
-      const m = rows[0] ?? null;
-      if (m && fromLink) rememberMeet(m.slug);
-      if (m) document.title = `Sign in · ${m.meet_name}`;
+      const { data } = await supabase().rpc("public_meet_info", {
+        p_slug: slug,
+      });
+      const m = ((data as MeetInfo[] | null) ?? [])[0] ?? null;
+      document.title = m ? `Sign in · ${m.meet_name}` : "Sign in · Heatline";
       setInfo(m);
     };
     void load();
@@ -137,37 +184,55 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[1fr_minmax(420px,1fr)]">
-      {/* Meet panel */}
+      {/* Brand panel: Heatline on plain /login, the school's meet on its own link */}
       <section className="flex flex-col justify-between gap-10 bg-ink px-6 py-8 text-white sm:px-10 lg:px-14 lg:py-12">
-        <div className="flex h-14 items-center gap-3">
-          {info && (
-            // eslint-disable-next-line @next/next/no-img-element -- meet logos come from storage
-            <img src={logoUrl(info.logo_path)} alt={`${info.meet_name} logo`} width={64} height={64} className="h-14 w-14 rounded-full bg-white object-contain p-0.5" />
-          )}
-        </div>
+        {info === null && <HeatlinePanel />}
+        {info && (
+          <>
+            <div className="flex h-14 items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- meet logos come from storage */}
+              <img
+                src={logoUrl(info.logo_path)}
+                alt={`${info.meet_name} logo`}
+                width={64}
+                height={64}
+                className="h-14 w-14 rounded-full bg-white object-contain p-0.5"
+              />
+            </div>
 
-        <div>
-          <p className="min-h-4 text-xs font-semibold uppercase tracking-[0.25em] text-white/60">{info?.organiser}</p>
-          <h1 className="mt-3 min-h-[0.9em] break-words text-5xl font-bold uppercase leading-[0.9] sm:text-7xl lg:text-8xl">{info?.meet_name}</h1>
-          <div className="mt-6 h-1 w-16 bg-accent" />
-          {(info?.venue || info?.meet_date) && (
-            <dl className="mt-6 grid max-w-md grid-cols-2 gap-4 text-sm">
-              {info?.venue && (
-                <div>
-                  <dt className="text-[11px] uppercase tracking-[0.2em] text-white/50">Venue</dt>
-                  <dd className="mt-1 font-semibold">{info.venue}</dd>
-                </div>
+            <div>
+              <p className="min-h-4 text-xs font-semibold uppercase tracking-[0.25em] text-white/60">
+                {info?.organiser}
+              </p>
+              <h1 className="mt-3 min-h-[0.9em] break-words text-5xl font-bold uppercase leading-[0.9] sm:text-7xl lg:text-8xl">
+                {info?.meet_name}
+              </h1>
+              <div className="mt-6 h-1 w-16 bg-accent" />
+              {(info?.venue || info?.meet_date) && (
+                <dl className="mt-6 grid max-w-md grid-cols-2 gap-4 text-sm">
+                  {info?.venue && (
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-[0.2em] text-white/50">
+                        Venue
+                      </dt>
+                      <dd className="mt-1 font-semibold">{info.venue}</dd>
+                    </div>
+                  )}
+                  {info?.meet_date && (
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-[0.2em] text-white/50">
+                        Date
+                      </dt>
+                      <dd className="mt-1 font-semibold">
+                        {fmtDate(info.meet_date)}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
               )}
-              {info?.meet_date && (
-                <div>
-                  <dt className="text-[11px] uppercase tracking-[0.2em] text-white/50">Date</dt>
-                  <dd className="mt-1 font-semibold">{fmtDate(info.meet_date)}</dd>
-                </div>
-              )}
-            </dl>
-          )}
-        </div>
-
+            </div>
+          </>
+        )}
       </section>
 
       {/* Sign-in panel */}
