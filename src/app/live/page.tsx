@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import {
   buildStandings,
@@ -276,9 +275,6 @@ export default function LivePage() {
       </div>
     );
 
-  // The original meet keeps its two-logo VELOCIA header until it uploads its own logo.
-  const velocia = !!info && !info.logo_path && /velocia/i.test(info.meet_name);
-
   return (
     <div className="min-h-screen">
       <header className="bg-ink text-white">
@@ -288,14 +284,11 @@ export default function LivePage() {
               // eslint-disable-next-line @next/next/no-img-element -- meet logos come from storage
               <img src={logoUrl(info.logo_path)} alt="" className="h-14 w-14 rounded-full bg-white object-contain p-0.5 sm:h-16 sm:w-16" />
             )}
-            {velocia && (
-              <Image src="/logo-agency.png" alt="Corporate Educational Agency, Thiruvalla" width={72} height={72} priority className="h-14 w-14 rounded-full bg-white p-0.5 sm:h-16 sm:w-16" />
-            )}
           </div>
           {/* min width so on phones this drops below the logos instead of being squeezed into a sliver */}
           <div className="min-w-[16rem] flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white/60">
-              {velocia ? "Archdiocese of Thiruvalla · Inter School Sports" : info?.organiser || "Live results"}
+              {info?.organiser || "Live results"}
             </p>
             <h1 className="text-4xl font-bold uppercase leading-none sm:text-5xl">{info?.meet_name ?? ""}</h1>
             <p className="mt-1 text-sm text-white/70">{[info?.venue, fmtDate(info?.meet_date)].filter(Boolean).join(" · ")}</p>
@@ -442,7 +435,7 @@ export default function LivePage() {
         )}
       </main>
       <footer className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 border-t border-line px-4 py-6 text-xs text-muted">
-        <span>{velocia ? "Corporate Educational Agency of the Catholic Archdiocese of Thiruvalla" : info?.organiser}</span>
+        <span>{info?.organiser}</span>
         <a href="/verify" className="font-semibold text-brand underline-offset-4 hover:underline">
           Verify a certificate →
         </a>

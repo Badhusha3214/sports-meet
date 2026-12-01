@@ -331,6 +331,16 @@ export default function SetupPage() {
               >
                 /live?m={form.slug} ↗
               </a>
+              <div className="mt-2 text-xs uppercase tracking-wide text-muted">
+                Staff login
+              </div>
+              <a
+                href={`/login?m=${form.slug}`}
+                target="_blank"
+                className="font-semibold text-brand underline-offset-2 hover:underline"
+              >
+                /login?m={form.slug} ↗
+              </a>
             </div>
           </div>
           <form onSubmit={saveSettings} className="space-y-5">

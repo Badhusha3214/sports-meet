@@ -1,13 +1,16 @@
 "use client";
 
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { lastMeet, logoUrl, rememberMeet } from "@/lib/logo";
 import { fmtDate } from "@/lib/util";
 
 interface MeetInfo {
+  slug: string;
   meet_name: string;
+  organiser: string;
+  logo_path: string | null;
   venue: string;
   meet_date: string | null;
 }
@@ -15,7 +18,7 @@ interface MeetInfo {
 const fieldCls =
   "w-full rounded-md border border-line bg-white px-3.5 py-3 text-base text-ink outline-none placeholder:text-muted/60 focus:border-ink focus:ring-1 focus:ring-ink";
 
-function LoginForm() {
+function LoginForm({ slug }: { slug?: string }) {
   const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -98,7 +101,7 @@ function LoginForm() {
       </button>
 
       <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-4 text-sm">
-        <a href="/live" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <a href={slug ? `/live?m=${slug}` : "/live"} className="font-semibold text-brand underline-offset-4 hover:underline">
           Live schedule &amp; results →
         </a>
         <a href="/verify" className="font-semibold text-brand underline-offset-4 hover:underline">
@@ -113,9 +116,21 @@ export default function LoginPage() {
   const [info, setInfo] = useState<MeetInfo | null>(null);
 
   useEffect(() => {
+    // Which meet to show: /login?m=<meet address>, else the meet last used on this device, else the first meet.
+    const fromLink = new URLSearchParams(window.location.search).get("m")?.trim() || null;
     const load = async () => {
-      const { data } = await supabase().rpc("public_meet_info");
-      setInfo(((data as MeetInfo[] | null) ?? [])[0] ?? null);
+      const sb = supabase();
+      let rows: MeetInfo[] = [];
+      for (const slug of [fromLink, lastMeet()]) {
+        if (!slug) continue;
+        rows = ((await sb.rpc("public_meet_info", { p_slug: slug })).data as MeetInfo[] | null) ?? [];
+        if (rows.length) break;
+      }
+      if (!rows.length) rows = ((await sb.rpc("public_meet_info")).data as MeetInfo[] | null) ?? [];
+      const m = rows[0] ?? null;
+      if (m && fromLink) rememberMeet(m.slug);
+      if (m) document.title = `Sign in · ${m.meet_name}`;
+      setInfo(m);
     };
     void load();
   }, []);
@@ -124,14 +139,16 @@ export default function LoginPage() {
     <div className="min-h-screen lg:grid lg:grid-cols-[1fr_minmax(420px,1fr)]">
       {/* Meet panel */}
       <section className="flex flex-col justify-between gap-10 bg-ink px-6 py-8 text-white sm:px-10 lg:px-14 lg:py-12">
-        <div className="flex items-center gap-3">
-          <Image src="/logo-velocia.png" alt="Velocia 2026 Inter School Sports" width={64} height={64} priority className="h-14 w-14 rounded-full bg-white p-0.5" />
-          <Image src="/logo-agency.png" alt="Corporate Educational Agency, Thiruvalla" width={64} height={64} priority className="h-14 w-14 rounded-full bg-white p-0.5" />
+        <div className="flex h-14 items-center gap-3">
+          {info && (
+            // eslint-disable-next-line @next/next/no-img-element -- meet logos come from storage
+            <img src={logoUrl(info.logo_path)} alt={`${info.meet_name} logo`} width={64} height={64} className="h-14 w-14 rounded-full bg-white object-contain p-0.5" />
+          )}
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-white/60">Archdiocese of Thiruvalla · Inter School Sports</p>
-          <h1 className="mt-3 text-6xl font-bold uppercase leading-[0.9] sm:text-7xl lg:text-8xl">{info?.meet_name || "VELOCIA 26"}</h1>
+          <p className="min-h-4 text-xs font-semibold uppercase tracking-[0.25em] text-white/60">{info?.organiser}</p>
+          <h1 className="mt-3 min-h-[0.9em] break-words text-5xl font-bold uppercase leading-[0.9] sm:text-7xl lg:text-8xl">{info?.meet_name}</h1>
           <div className="mt-6 h-1 w-16 bg-accent" />
           {(info?.venue || info?.meet_date) && (
             <dl className="mt-6 grid max-w-md grid-cols-2 gap-4 text-sm">
@@ -151,14 +168,13 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="hidden text-xs text-white/40 lg:block">Corporate Educational Agency of the Catholic Archdiocese of Thiruvalla</p>
       </section>
 
       {/* Sign-in panel */}
       <section className="flex items-center justify-center px-6 py-10 sm:px-10">
         <div className="w-full max-w-sm">
           <Suspense>
-            <LoginForm />
+            <LoginForm slug={info?.slug} />
           </Suspense>
         </div>
       </section>
